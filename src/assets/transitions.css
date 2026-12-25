@@ -1,0 +1,116 @@
+/*
+  Animaciones entre pantallas del login.
+  Cada pieza con nombre (view-transition-name) se anima por separado.
+*/
+:root {
+  --move: 520ms cubic-bezier(0.32, 0.72, 0, 1); /* sale rápido y frena con suavidad */
+}
+
+.auth-card {
+  view-transition-name: card;
+}
+.auth-art {
+  view-transition-name: art;
+}
+.auth-logo {
+  view-transition-name: logo;
+}
+.auth-content {
+  view-transition-name: content;
+}
+
+/* El fondo no cambia, así que no se anima. */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* La tarjeta, el aguacate y el contenido pasan de su tamaño viejo al nuevo. */
+::view-transition-group(*) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-old(card),
+::view-transition-new(card) {
+  height: 100%;
+}
+
+/* El logo y el aguacate son los mismos en las dos pantallas: solo se mueven. */
+::view-transition-old(logo),
+::view-transition-old(art) {
+  display: none;
+}
+::view-transition-new(logo),
+::view-transition-new(art) {
+  height: 100%;
+  animation: none;
+  object-fit: contain;
+}
+
+/* El contenido se recorta a su hueco: al crecer la tarjeta, se va descubriendo. */
+::view-transition-image-pair(content) {
+  overflow: clip;
+  overflow-clip-margin: 20px;
+}
+
+/* Crear cuenta: la tarjeta se expande y el formulario aparece dentro. */
+[data-animation='expand'] {
+  &::view-transition-old(content) {
+    animation: fade-out 130ms ease-out both;
+  }
+  &::view-transition-new(content) {
+    animation:
+      fade-in 320ms 70ms ease-out both,
+      settle var(--move) both;
+  }
+}
+
+/* Contraseña: se entra en la pantalla de al lado, y al volver va al revés. */
+[data-animation='push'] {
+  &::view-transition-old(content) {
+    animation:
+      fade-out 130ms ease-out both,
+      to-left var(--move) both;
+  }
+  &::view-transition-new(content) {
+    animation:
+      fade-in 300ms 90ms ease-out both,
+      from-right var(--move) both;
+  }
+}
+[data-animation='pop'] {
+  &::view-transition-old(content) {
+    animation:
+      fade-out 130ms ease-out both,
+      to-right var(--move) both;
+  }
+  &::view-transition-new(content) {
+    animation:
+      fade-in 300ms 90ms ease-out both,
+      from-left var(--move) both;
+  }
+}
+
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes settle {
+  from { transform: translateY(14px) scale(0.98); }
+}
+@keyframes to-left {
+  to { transform: translateX(-28px); }
+}
+@keyframes from-right {
+  from { transform: translateX(44px); }
+}
+@keyframes to-right {
+  to { transform: translateX(44px); }
+}
+@keyframes from-left {
+  from { transform: translateX(-28px); }
+}

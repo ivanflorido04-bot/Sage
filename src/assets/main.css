@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import './transitions.css';
+@import './intro.css';
+
+/* Los colores de la app. Cada uno crea sus clases: bg-leaf, text-ink, border-line... */
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --color-paper: #fbfcf9;
+  --color-ink: #17251d;
+  --color-muted: #58675d;
+  --color-line: #cbd5cd;
+  --color-leaf: #1f6b45;
+  --color-leaf-dark: #154d31;
+  --color-lime: #c9e265;
+  --color-tomato: #b83a26;
+
+  /* Pantallas oscuras (login) */
+  --color-night: #07160e;
+  --color-mist: #d3e0d6;
+  --color-coral: #ffb3a3;
+}
+
+@layer base {
+  /* Sin rebote: al llegar al borde no asoma nada detrás de la app. */
+  html {
+    overscroll-behavior: none;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  /* En las pantallas oscuras, el fondo de detrás también es oscuro. */
+  body:has(.on-dark) {
+    @apply bg-night;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-leaf);
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-lime);
+  }
+  /* Evita el fondo claro que pone el navegador al rellenar los datos guardados. */
+  .on-dark input:autofill {
+    -webkit-text-fill-color: white;
+    transition: background-color 99999s;
+  }
+}

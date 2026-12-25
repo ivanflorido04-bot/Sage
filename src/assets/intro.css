@@ -1,0 +1,59 @@
+/*
+  Entrada al abrir la app. Todo ocurre una sola vez y dura algo más de un segundo.
+  Orden: luz (o aguacate) → tarjeta → logo → textos y campos, uno tras otro.
+*/
+.intro {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* "backwards" aplica el primer fotograma mientras se espera el turno. */
+  .auth-light {
+    transform-origin: top; /* la luz crece desde arriba */
+    animation: intro-light 1100ms var(--ease) backwards;
+  }
+  .auth-card {
+    animation: intro-rise 700ms var(--ease) backwards;
+  }
+
+  /* Sirve para cualquier logo: anima el dibujo y el nombre, sean los que sean. */
+  .logo-mark {
+    animation: intro-mark 800ms 150ms var(--ease) backwards;
+  }
+  /* El trazo empieza midiendo 0 y crece hasta su largo normal. */
+  .logo-fill {
+    animation: intro-fill 1100ms 350ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  }
+  .logo-name {
+    animation: intro-name 600ms 350ms var(--ease) backwards;
+  }
+
+  /* Cada elemento espera 60 ms más que el anterior. */
+  .auth-content > *,
+  .auth-content form > *,
+  .auth-content form + * {
+    animation: intro-rise 600ms calc(300ms + var(--i, 0) * 60ms) var(--ease) backwards;
+  }
+  .auth-content > :nth-child(2) { --i: 1; }
+  .auth-content > :nth-child(3) { --i: 2; }
+  .auth-content form > :nth-child(1) { --i: 2; }
+  .auth-content form > :nth-child(2) { --i: 3; }
+  .auth-content form > :nth-child(3) { --i: 4; }
+  .auth-content form > :nth-child(n + 4) { --i: 5; }
+  .auth-content form + * { --i: 6; }
+}
+
+@keyframes intro-light {
+  from { opacity: 0; transform: scale(0.7); }
+}
+@keyframes intro-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes intro-mark {
+  from { opacity: 0; transform: scale(0.8); }
+}
+@keyframes intro-fill {
+  from { stroke-dasharray: 0 100; opacity: 0; }
+  10% { opacity: 1; }
+}
+@keyframes intro-name {
+  from { opacity: 0; transform: translateX(-8px); }
+}
