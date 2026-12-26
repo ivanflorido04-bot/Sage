@@ -93,6 +93,17 @@
   }
 }
 
+/* Entrar y salir: la pantalla se funde y el logo viaja a su nuevo sitio. */
+[data-animation='fade'] {
+  &::view-transition-old(root) {
+    display: block;
+    animation: fade-out 260ms ease-out both;
+  }
+  &::view-transition-new(root) {
+    animation: fade-in 360ms ease-out both;
+  }
+}
+
 @keyframes fade-out {
   to { opacity: 0; }
 }

@@ -3,6 +3,9 @@ import { computed, ref, useId } from 'vue'
 import EyeIcon from './EyeIcon.vue'
 import { useDecrypt } from '@/lib/useDecrypt'
 
+// Los atributos extra (autofocus, inputmode...) van al <input>, no al <div> de fuera.
+defineOptions({ inheritAttrs: false })
+
 const props = defineProps<{
   label: string
   type?: 'text' | 'email' | 'password'
@@ -45,6 +48,7 @@ function finishNow() {
     <label :for="id" class="mb-1.5 block text-sm font-semibold">{{ label }}</label>
     <div class="relative">
       <input
+        v-bind="$attrs"
         :id="id"
         v-model="model"
         :type="inputType"

@@ -8,6 +8,10 @@ const animations: Record<string, string> = {
   'register>login': 'expand',
   'login>forgot': 'push',
   'forgot>login': 'pop',
+  'login>home': 'fade',
+  'register>home': 'fade',
+  'reset>home': 'fade',
+  'home>login': 'fade',
 }
 
 // La animación en marcha, si hay alguna.
