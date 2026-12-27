@@ -23,6 +23,12 @@ export function mealTypeForNow(): string {
 
 export const sumCalories = (meals: Meal[]) => meals.reduce((total, meal) => total + meal.calories, 0)
 
+// Los macros del día. Las comidas apuntadas solo con calorías no los tienen.
+export function sumMacros(meals: Meal[]) {
+  const sum = (key: 'protein' | 'carbs' | 'fat') => meals.reduce((total, meal) => total + (meal[key] ?? 0), 0)
+  return { protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat') }
+}
+
 // Con punto en los miles: 1080 → "1.080".
 export const formatNumber = (value: number) => String(value).replace(/\B(?=(\d{3})+$)/g, '.')
 

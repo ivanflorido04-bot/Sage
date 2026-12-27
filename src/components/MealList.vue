@@ -1,18 +1,62 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { addDays, today } from '@/lib/dates'
 import { formatNumber, mealTypes, sumCalories, type Meal } from '@/lib/meals'
+import { formatDecimal } from '@/lib/nutrition'
 import { useDiaryStore } from '@/stores/diary'
+import { useFoodsStore } from '@/stores/foods'
 
 defineEmits<{ add: [type: string]; edit: [meal: Meal] }>()
 
 const diary = useDiaryStore()
+const foods = useFoodsStore()
 
 const groups = computed(() =>
   mealTypes.map((type) => {
     const meals = diary.dayMeals.filter((meal) => meal.meal_type === type.id)
-    return { ...type, meals, total: sumCalories(meals) }
+    return { ...type, meals, total: sumCalories(meals), again: diary.loading ? [] : fromPrevious(type.id, meals) }
   }),
 )
+
+// Lo del día anterior, si en este momento aún no has comido nada. Los suplementos ya tomados no se repiten.
+function fromPrevious(type: string, meals: Meal[]) {
+  if (meals.some((meal) => foods.byName(meal.name)?.kind !== 'supplement')) return []
+  return diary.previousMeals.filter((meal) => meal.meal_type === type && !meals.some(({ name }) => name === meal.name))
+}
+const again = diary.selectedDay === today() ? 'Repetir lo de ayer' : diary.selectedDay === addDays(today(), 1) ? 'Repetir lo de hoy' : 'Repetir lo anterior'
+
+const busy = ref(false)
+const failed = ref('') // el momento del día en el que ha fallado
+const undo = ref<{ type: string; ids: string[] } | null>(null)
+let timer = 0
+
+async function run(type: string, task: () => Promise<void>) {
+  if (busy.value) return
+  busy.value = true
+  failed.value = ''
+  try {
+    await task()
+  } catch {
+    failed.value = type
+  } finally {
+    busy.value = false
+  }
+}
+
+const repeat = (type: string, meals: Meal[]) => run(type, async () => {
+  const copies = meals.map(({ name, calories, grams, unit, protein, carbs, fat }) => ({
+    eaten_on: diary.selectedDay, meal_type: type, name, calories, grams, unit, protein, carbs, fat,
+  }))
+  undo.value = { type, ids: await diary.addMeals(copies) }
+  clearTimeout(timer)
+  timer = window.setTimeout(() => (undo.value = null), 8000)
+})
+
+const takeBack = ({ type, ids }: { type: string; ids: string[] }) => run(type, async () => {
+  await diary.deleteMeals(ids)
+  undo.value = null
+})
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
@@ -23,7 +67,7 @@ const groups = computed(() =>
         <span v-if="group.meals.length" class="text-mist tabular-nums">{{ formatNumber(group.total) }} kcal</span>
         <button
           type="button" :aria-label="`Añadir a ${group.label}`"
-          class="grid size-10 place-items-center rounded-full bg-white/8 text-lime transition-[background-color,transform] hover:bg-white/15 active:scale-90"
+          class="grid size-10 place-items-center glass-button rounded-full text-lime"
           @click="$emit('add', group.id)"
         >
           <svg viewBox="0 0 16 16" class="size-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 2v12M2 8h12" /></svg>
@@ -39,12 +83,37 @@ const groups = computed(() =>
             :aria-label="`Editar ${meal.name}, ${meal.calories} kcal`"
             @click="$emit('edit', meal)"
           >
-            <span class="min-w-0 break-words">{{ meal.name }}</span>
+            <span class="min-w-0 break-words">
+              {{ meal.name }}
+              <span v-if="meal.grams" class="text-sm whitespace-nowrap text-mist">· {{ formatDecimal(meal.grams) }} {{ meal.unit }}</span>
+            </span>
             <span class="text-mist tabular-nums">{{ formatNumber(meal.calories) }}</span>
           </button>
         </li>
       </TransitionGroup>
-      <p v-if="!group.meals.length" class="py-1.5 text-mist">
+      <Transition name="offer" mode="out-in">
+        <button
+          v-if="group.again.length" type="button" :disabled="busy" class="again glass-button mt-1.5 flex w-full items-center gap-3 rounded-2xl py-2 pr-4 pl-3 text-left"
+          @click="repeat(group.id, group.again)"
+        >
+          <svg viewBox="0 0 24 24" class="size-5 shrink-0 text-lime" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7L4.5 8.5M4.5 4v4.5H9" />
+          </svg>
+          <span class="min-w-0 flex-1">
+            <span class="block text-[15px] font-semibold">{{ again }}</span>
+            <span class="block truncate text-sm text-mist">{{ group.again.map((meal) => meal.name).join(', ') }}</span>
+          </span>
+          <span class="shrink-0 text-sm text-mist tabular-nums">{{ formatNumber(sumCalories(group.again)) }} kcal</span>
+        </button>
+        <button
+          v-else-if="undo?.type === group.id && group.meals.some((meal) => undo?.ids.includes(meal.id))" type="button" :disabled="busy"
+          class="-ml-3 h-10 rounded-full px-3 text-sm font-semibold text-lime transition-colors hover:bg-white/8" @click="takeBack(undo)"
+        >
+          Deshacer
+        </button>
+      </Transition>
+      <p v-if="failed === group.id" class="mt-2 text-sm text-coral" role="alert">No se ha podido guardar. Comprueba tu conexión y prueba otra vez.</p>
+      <p v-if="!group.meals.length && !group.again.length" class="py-1.5 text-mist">
         {{ diary.loading ? 'Cargando…' : 'Todavía no has apuntado nada' }}
       </p>
     </section>
@@ -52,6 +121,9 @@ const groups = computed(() =>
 </template>
 
 <style scoped>
+.again {
+  --grow: 1.015;
+}
 @media (prefers-reduced-motion: no-preference) {
   .meal-enter-active,
   .meal-leave-active,
@@ -67,6 +139,14 @@ const groups = computed(() =>
   .meal-leave-to {
     opacity: 0;
     transform: translateX(20px);
+  }
+  .offer-enter-active,
+  .offer-leave-active {
+    transition: opacity 180ms ease-out;
+  }
+  .offer-enter-from,
+  .offer-leave-to {
+    opacity: 0;
   }
   /* La que sale deja de ocupar sitio, para que las demás suban a la vez. */
   .meal-leave-active {

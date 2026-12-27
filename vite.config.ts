@@ -31,7 +31,7 @@ export default defineConfig({
           { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'] },
     }),
   ],
   // Supabase usa http://localhost:3000 por defecto en los enlaces de sus correos.

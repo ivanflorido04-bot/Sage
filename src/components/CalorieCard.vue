@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import MacroSummary from './MacroSummary.vue'
 import ProgressRing from './ProgressRing.vue'
 import { formatNumber } from '@/lib/meals'
 import { useCountUp } from '@/lib/useCountUp'
@@ -25,11 +26,19 @@ const consumedShown = useCountUp(() => diary.consumed)
     class="grid grid-cols-[9.25rem_1fr] items-center gap-5 rounded-[1.75rem] border border-white/15 bg-linear-to-b from-white/8 to-white/4 p-4 md:block md:rounded-4xl md:p-8"
     aria-label="Resumen del día"
   >
-    <div class="relative md:mx-auto md:mb-6 md:w-58">
+    <div class="day-ring relative md:mx-auto md:mb-6 md:w-58">
       <ProgressRing class="block w-full text-lime" :progress="diary.progress(diary.consumed)" :thickness="9" />
       <p class="absolute inset-0 flex flex-col items-center justify-center">
         <span class="text-4xl font-bold tracking-tight tabular-nums md:text-[3.375rem] md:leading-none">{{ formatNumber(mainShown) }}</span>
         <span class="text-[13px] text-mist md:mt-1 md:text-base">{{ main.label }}</span>
+      </p>
+    </div>
+
+    <!-- En móvil ocupa todo el ancho, debajo del anillo y las cifras. -->
+    <div class="order-last col-span-2 md:mb-6">
+      <MacroSummary :macros="diary.macros" :goals="diary.goals" />
+      <p v-if="diary.withoutMacros" class="mt-3 text-[13px] text-pretty text-mist">
+        {{ diary.withoutMacros === 1 ? 'Falta una comida apuntada' : `Faltan ${diary.withoutMacros} comidas apuntadas` }} solo con calorías.
       </p>
     </div>
 
@@ -53,7 +62,7 @@ const consumedShown = useCountUp(() => diary.consumed)
       </dl>
       <button
         type="button"
-        class="hidden h-12 w-full rounded-full bg-lime font-semibold text-ink transition-[background-color,transform] hover:bg-white active:scale-[0.98] md:block"
+        class="hidden h-12 w-full glass-button glass-lime rounded-full font-semibold md:block"
         @click="$emit('add')"
       >
         Añadir comida

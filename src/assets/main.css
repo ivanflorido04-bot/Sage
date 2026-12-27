@@ -2,6 +2,7 @@
 @import '@fontsource-variable/figtree';
 @import './transitions.css';
 @import './intro.css';
+@import './glass.css';
 
 /* Los colores de la app. Cada uno crea sus clases: bg-leaf, text-ink, border-line... */
 @theme {
@@ -19,6 +20,12 @@
   --color-night: #07160e;
   --color-mist: #d3e0d6;
   --color-coral: #ffb3a3;
+}
+
+/* Curvas con física de muelle: arrancan con fuerza y se asientan solas. */
+:root {
+  --spring: linear(0, 0.041, 0.137, 0.26, 0.388, 0.509, 0.619, 0.712, 0.789, 0.85, 0.898, 0.934, 0.96, 0.978, 0.991, 0.999, 1.004, 1.007, 1.008, 1.008, 1.007, 1.006, 1.005, 1.004, 1);
+  --spring-pop: linear(0, 0.056, 0.192, 0.368, 0.553, 0.724, 0.869, 0.98, 1.057, 1.104, 1.124, 1.125, 1.112, 1.092, 1.069, 1.046, 1.026, 1.009, 0.997, 0.99, 0.985, 0.984, 0.985, 0.987, 0.99, 0.993, 0.995, 0.998, 1);
 }
 
 @layer base {

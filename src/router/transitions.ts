@@ -12,6 +12,10 @@ const animations: Record<string, string> = {
   'register>home': 'fade',
   'reset>home': 'fade',
   'home>login': 'fade',
+  'register>quiz': 'fade',
+  'login>quiz': 'fade',
+  'home>quiz': 'plate',
+  'quiz>home': 'plate',
 }
 
 // La animación en marcha, si hay alguna.

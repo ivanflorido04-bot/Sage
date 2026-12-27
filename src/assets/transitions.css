@@ -104,6 +104,31 @@
   }
 }
 
+/* Al terminar, el plato se convierte en el anillo de la pantalla principal. */
+[data-animation='plate'] {
+  .quiz-plate,
+  .day-ring {
+    view-transition-name: plate;
+  }
+  &::view-transition-old(root) {
+    display: block;
+    animation: fade-out 260ms ease-out both;
+  }
+  &::view-transition-new(root) {
+    animation: fade-in 420ms 120ms ease-out both;
+  }
+  &::view-transition-group(plate) {
+    animation-duration: 760ms;
+    animation-timing-function: var(--spring);
+  }
+  &::view-transition-old(plate) {
+    animation: fade-out 420ms 160ms ease-in-out both;
+  }
+  &::view-transition-new(plate) {
+    animation: fade-in 420ms 160ms ease-in-out both;
+  }
+}
+
 @keyframes fade-out {
   to { opacity: 0; }
 }

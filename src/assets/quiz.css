@@ -1,0 +1,115 @@
+/* Piezas comunes del cuestionario. */
+
+/* Todo lo que se pulsa cede un poco y vuelve con muelle. */
+.press,
+.choice {
+  transition:
+    scale 450ms var(--spring-pop),
+    background-color 220ms,
+    color 220ms,
+    opacity 200ms;
+}
+.press:active,
+.choice:active {
+  scale: 0.955;
+  transition-duration: 120ms, 220ms, 220ms, 200ms;
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.4rem;
+  padding: 0.5rem 1.1rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.055));
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 0.16),
+    inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  user-select: none;
+}
+.choice:has(:checked) {
+  background: var(--color-lime);
+  color: var(--color-ink);
+}
+.choice:has(:focus-visible) {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+/* La marca se dibuja como con un lápiz. */
+.tick {
+  flex: none;
+  width: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition:
+    stroke-dashoffset 320ms cubic-bezier(0.3, 0, 0.2, 1),
+    opacity 80ms;
+}
+:checked ~ .tick {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+/* Cambio de pregunta: la que sale y la que entra se mueven a la vez.
+   --way vale 1 hacia delante y -1 hacia atrás. */
+.question-leave-active {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+.swap-leave-active {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .question-leave-active {
+    transition:
+      transform 300ms cubic-bezier(0.4, 0, 0.8, 0.6),
+      opacity 120ms ease-out;
+  }
+  .question-leave-to {
+    opacity: 0;
+    transform: translateX(calc(var(--way) * -44px)) scale(0.97);
+  }
+  /* Cada pieza entra un poco después que la anterior. */
+  .question-enter-active .item {
+    animation: item-in 760ms calc(130ms + var(--i, 0) * 38ms) var(--spring) backwards;
+  }
+  .question-enter-active .item-title {
+    animation: item-in 700ms 90ms var(--spring) backwards;
+  }
+
+  .swap-enter-active,
+  .swap-leave-active {
+    transition:
+      transform 420ms var(--spring),
+      opacity 180ms;
+  }
+  .swap-enter-from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  .swap-leave-to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--way) * 56px)) scale(0.97);
+  }
+}

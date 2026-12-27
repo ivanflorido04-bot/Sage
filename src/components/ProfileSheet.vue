@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import BaseInput from './BaseInput.vue'
 import BaseSheet from './BaseSheet.vue'
 import FormError from './FormError.vue'
@@ -76,6 +77,9 @@ async function leave() {
       />
       <SubmitButton :loading="saving">Guardar</SubmitButton>
     </form>
+    <RouterLink :to="{ name: 'quiz' }" class="glass-button mt-3 grid h-13 place-items-center rounded-full font-semibold">
+      {{ diary.quiz ? 'Cambiar mis respuestas' : 'Calcularlo con el cuestionario' }}
+    </RouterLink>
     <button
       type="button" class="mt-2 -mb-2 h-11 w-full rounded-full font-semibold text-mist transition-colors hover:bg-white/8 hover:text-white"
       @click="leave"

@@ -3,6 +3,10 @@ import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
 import CalorieCard from '@/components/CalorieCard.vue'
+import ChecklistSheet from '@/components/ChecklistSheet.vue'
+import DailyChecklist from '@/components/DailyChecklist.vue'
+import MascotButton from '@/components/MascotButton.vue'
+import MascotSheet from '@/components/MascotSheet.vue'
 import MealList from '@/components/MealList.vue'
 import MealSheet from '@/components/MealSheet.vue'
 import ProfileSheet from '@/components/ProfileSheet.vue'
@@ -11,13 +15,17 @@ import { longDate, today } from '@/lib/dates'
 import { mealTypeForNow, type Meal } from '@/lib/meals'
 import { useAuthStore } from '@/stores/auth'
 import { useDiaryStore } from '@/stores/diary'
+import { useFoodsStore } from '@/stores/foods'
 
 const auth = useAuthStore()
 const diary = useDiaryStore()
+const foods = useFoodsStore()
 const router = useRouter()
 
 const mealOpen = ref(false)
 const profileOpen = ref(false)
+const checklistOpen = ref(false)
+const mascotOpen = ref(false)
 const editing = ref<Meal | null>(null)
 const newType = ref('')
 
@@ -51,7 +59,18 @@ watch(
   },
 )
 
-onMounted(diary.start)
+// Si abres la app sin haber hecho el cuestionario, empezamos por ahí.
+watch(
+  () => diary.profileReady,
+  () => {
+    if (diary.offersQuiz()) router.replace({ name: 'quiz' })
+  },
+)
+
+onMounted(() => {
+  diary.start()
+  foods.load()
+})
 </script>
 
 <template>
@@ -61,7 +80,7 @@ onMounted(diary.start)
         <AppLogo class="auth-logo text-lime" />
         <button
           type="button" aria-label="Tu perfil"
-          class="grid size-10 place-items-center rounded-full bg-white/10 font-semibold uppercase transition-[background-color,transform] hover:bg-white/20 active:scale-90"
+          class="grid size-10 place-items-center glass-button rounded-full font-semibold uppercase"
           @click="profileOpen = true"
         >
           {{ diary.name.charAt(0) || '?' }}
@@ -69,19 +88,22 @@ onMounted(diary.start)
       </header>
 
       <main>
-        <div class="rise mt-6 mb-4 md:mt-9 md:mb-7 md:flex md:items-end md:justify-between md:gap-6">
-          <div class="mb-4 md:mb-0">
-            <h1 class="text-[1.625rem] font-bold tracking-tight break-words md:text-3xl">Hola{{ diary.name ? `, ${diary.name}` : '' }}</h1>
-            <p class="flex h-7 items-center gap-2 text-mist">
-              {{ longDate(diary.selectedDay) }}
-              <button
-                v-if="diary.selectedDay !== today()" type="button"
-                class="rounded-full bg-white/10 px-3 py-0.5 text-sm font-semibold text-lime hover:bg-white/20"
-                @click="diary.selectDay(today())"
-              >
-                Hoy
-              </button>
-            </p>
+        <div class="rise mt-6 mb-4 md:mt-9 md:mb-7 lg:flex lg:items-end lg:justify-between lg:gap-6">
+          <div class="mb-3 flex min-w-0 items-end justify-between gap-3 lg:mb-0 lg:flex-row-reverse lg:gap-5">
+            <div class="min-w-0 pb-1">
+              <h1 class="text-[1.625rem] font-bold tracking-tight break-words md:text-3xl">Hola{{ diary.name ? `, ${diary.name}` : '' }}</h1>
+              <p class="flex h-7 items-center gap-2 text-mist">
+                {{ longDate(diary.selectedDay) }}
+                <button
+                  v-if="diary.selectedDay !== today()" type="button"
+                  class="glass-button rounded-full px-3 py-0.5 text-sm font-semibold text-lime"
+                  @click="diary.selectDay(today())"
+                >
+                  Hoy
+                </button>
+              </p>
+            </div>
+            <MascotButton @open="mascotOpen = true" />
           </div>
           <WeekStrip />
         </div>
@@ -94,6 +116,7 @@ onMounted(diary.start)
         <div class="grid gap-5 md:grid-cols-[20rem_1fr] md:items-start md:gap-7 lg:grid-cols-[22.5rem_1fr]">
           <CalorieCard class="rise" style="--i: 1" @add="addMeal()" @edit-goal="profileOpen = true" />
           <div class="rise min-w-0 overflow-x-clip" style="--i: 2">
+            <DailyChecklist class="mb-5 md:mb-7" @add="addMeal" @edit="editMeal" @customize="checklistOpen = true" />
             <Transition :name="slide" mode="out-in">
               <MealList :key="diary.selectedDay" @add="addMeal" @edit="editMeal" />
             </Transition>
@@ -103,17 +126,23 @@ onMounted(diary.start)
     </div>
 
     <!-- En móvil, siempre a mano del pulgar -->
-    <div class="fixed inset-x-0 bottom-0 bg-linear-to-t from-night from-60% to-transparent px-5 pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:hidden">
+    <div class="bar fixed inset-x-0 bottom-0 px-4 pt-8 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
       <button
-        type="button" class="h-13 w-full rounded-full bg-lime font-semibold text-ink transition-transform active:scale-[0.98]"
+        v-glass type="button" aria-label="Añadir comida"
+        class="glass glass-touch flex h-15 w-full items-center justify-between rounded-full pr-2 pl-6 text-left"
         @click="addMeal()"
       >
-        Añadir comida
+        ¿Qué has comido?
+        <span class="glass-button glass-lime grid size-11 place-items-center rounded-full">
+          <svg viewBox="0 0 16 16" class="size-4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 2v12M2 8h12" /></svg>
+        </span>
       </button>
     </div>
 
     <MealSheet v-model="mealOpen" :meal="editing" :type="newType" />
     <ProfileSheet v-model="profileOpen" />
+    <ChecklistSheet v-model="checklistOpen" />
+    <MascotSheet v-model="mascotOpen" />
   </div>
 </template>
 
@@ -121,6 +150,19 @@ onMounted(diary.start)
 .dashboard {
   background-image: radial-gradient(60rem 26rem at 50% -8rem, rgb(47 145 96 / 0.45), transparent);
   background-repeat: no-repeat;
+}
+
+/* Lo que pasa por debajo se oscurece un poco, para que la barra se lea siempre. */
+.bar {
+  background: linear-gradient(transparent, rgb(7 22 14 / 0.72));
+  pointer-events: none;
+}
+.bar > button {
+  pointer-events: auto;
+  transition: scale 520ms var(--spring-pop);
+}
+.bar > button:active {
+  scale: 1.025;
 }
 
 @media (prefers-reduced-motion: no-preference) {
