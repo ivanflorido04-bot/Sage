@@ -81,7 +81,7 @@ onBeforeUnmount(() => {
     <div v-if="state === 'intro'" class="text-center">
       <p class="text-pretty">Haz una foto a tu plato y te digo qué lleva. Tú lo revisas antes de guardarlo.</p>
       <p class="mt-3 text-sm text-pretty text-mist">
-        La foto se envía a NVIDIA, que puede usarla para mejorar sus modelos. Procura que no salgan personas ni documentos.
+        La foto se envía a Groq o, si no responde, a NVIDIA, que puede usarla para mejorar sus modelos. Procura que no salgan personas ni documentos.
       </p>
     </div>
 

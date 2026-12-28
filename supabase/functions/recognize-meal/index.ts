@@ -2,12 +2,9 @@
 // Vive en el servidor para que la clave de la IA nunca llegue al navegador.
 //
 // Secretos (Supabase > Edge Functions > Secrets):
-//   NVIDIA_API_KEY      obligatorio
-//   AI_URL y AI_MODELS  opcionales: para usar otra IA compatible sin tocar el código
+//   GROQ_API_KEY    la IA principal
+//   NVIDIA_API_KEY  la de reserva. Basta con tener una de las dos
 
-const url = Deno.env.get('AI_URL') ?? 'https://integrate.api.nvidia.com/v1/chat/completions'
-// Por orden de preferencia. Si uno tarda, preguntamos también al siguiente.
-const models = (Deno.env.get('AI_MODELS') ?? 'qwen/qwen4-35b-a3b,google/gemma-3-12b-it,thinkingmachines/inkling-2-small').split(',')
 const NEXT_AFTER = 12_000 // milisegundos de espera antes de preguntar al siguiente
 const GIVE_UP = 100_000
 const DAILY_LIMIT = 30
@@ -62,6 +59,30 @@ function clean(items: unknown) {
   })
 }
 
+// A quién preguntamos, por orden. Si uno tarda o falla, preguntamos también al siguiente.
+// En todos evitamos que «piense en voz alta»: así responde antes.
+const groq = { url: 'https://api.groq.com/openai/v1/chat/completions', secret: 'GROQ_API_KEY' }
+const nvidia = { url: 'https://integrate.api.nvidia.com/v1/chat/completions', secret: 'NVIDIA_API_KEY' }
+const strict = { type: 'json_schema', json_schema: { name: 'meal', strict: true, schema } }
+const models = [
+  {
+    ...groq,
+    model: 'qwen/qwen3.8-27b',
+    options: { max_completion_tokens: 1200, response_format: { type: 'json_object' }, reasoning_effort: 'none', reasoning_format: 'hidden' },
+  },
+  {
+    ...nvidia,
+    model: 'qwen/qwen4-35b-a3b',
+    options: { max_tokens: 1200, response_format: strict, chat_template_kwargs: { enable_thinking: false } },
+  },
+  {
+    ...nvidia,
+    model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+    options: { max_tokens: 1200, response_format: strict, reasoning_effort: 'none' },
+  },
+]
+type Model = (typeof models)[number]
+
 type Problem = 'setup' | 'busy' | 'slow' | 'ai'
 class AiError extends Error {
   code: Problem
@@ -71,26 +92,21 @@ class AiError extends Error {
   }
 }
 
-async function ask(model: string, key: string, prompt: string, image: string, signal: AbortSignal) {
+async function ask({ url, secret, model, options }: Model, prompt: string, image: string, signal: AbortSignal) {
   const answer = await fetch(url, {
     method: 'POST',
     signal,
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: { Authorization: `Bearer ${Deno.env.get(secret)}`, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
       model,
       messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: image } }] }],
-      max_tokens: 1200,
       temperature: 0.2,
       stream: false,
-      // Solo Qwen: los demás pueden no admitirlo. Sin «pensar en voz alta» responde antes.
-      ...(model.startsWith('qwen/') && {
-        response_format: { type: 'json_schema', json_schema: { name: 'meal', strict: true, schema } },
-        chat_template_kwargs: { enable_thinking: false },
-      }),
+      ...options,
     }),
   })
   if (!answer.ok) {
-    const code = answer.status === 401 ? 'setup' : answer.status === 429 ? 'busy' : 'ai'
+    const code = answer.status === 401 ? 'setup' : answer.status === 429 || answer.status === 503 ? 'busy' : 'ai'
     throw new AiError(code, `${answer.status} ${(await answer.text()).slice(0, 300)}`)
   }
   const text: string = (await answer.json()).choices[0].message.content
@@ -98,19 +114,19 @@ async function ask(model: string, key: string, prompt: string, image: string, si
 }
 
 // Gana el primero que conteste bien, y dejamos de esperar a los demás.
-async function askAll(key: string, prompt: string, image: string) {
+async function askAll(ready: Model[], prompt: string, image: string) {
   const stop = new AbortController()
   const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(GIVE_UP)])
   const problems: Problem[] = []
   const attempts: ReturnType<typeof ask>[] = []
-  const attempt = async (model: string, i: number) => {
+  const attempt = async (model: Model, i: number) => {
     // Su turno llega cuando el anterior tarda demasiado o falla.
     if (i) await Promise.race([attempts[i - 1]!.catch(() => {}), new Promise((resolve) => setTimeout(resolve, i * NEXT_AFTER))])
     signal.throwIfAborted()
     const start = Date.now()
     try {
-      const items = await ask(model, key, prompt, image, signal)
-      console.log(model, 'ha respondido en', Date.now() - start, 'ms')
+      const items = await ask(model, prompt, image, signal)
+      console.log(model.model, 'ha respondido en', Date.now() - start, 'ms')
       return items
     } catch (error) {
       const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
@@ -118,14 +134,12 @@ async function askAll(key: string, prompt: string, image: string) {
       // En el registro va el motivo, nunca la foto ni la clave.
       if (!stop.signal.aborted) {
         problems.push(code)
-        console.error(model, 'ha fallado tras', Date.now() - start, 'ms:', error instanceof Error ? error.message : error)
+        console.error(model.model, 'ha fallado tras', Date.now() - start, 'ms:', error instanceof Error ? error.message : error)
       }
-      // Con la clave mal puesta fallarían todos: no hace falta esperar.
-      if (code === 'setup') stop.abort()
       throw error
     }
   }
-  models.forEach((model, i) => attempts.push(attempt(model, i)))
+  ready.forEach((model, i) => attempts.push(attempt(model, i)))
   try {
     return await Promise.any(attempts)
   } catch {
@@ -152,8 +166,8 @@ Deno.serve(async (request) => {
   if (!used.ok) return reply(401, { error: 'session' })
   if ((await used.json()).length >= DAILY_LIMIT) return reply(429, { error: 'limit' })
 
-  const key = Deno.env.get('NVIDIA_API_KEY')
-  if (!key) return reply(503, { error: 'setup' })
+  const ready = models.filter(({ secret }) => Deno.env.get(secret))
+  if (!ready.length) return reply(503, { error: 'setup' })
 
   const { image, foods } = await request.json().catch(() => ({}))
   if (typeof image !== 'string' || image.length > MAX_IMAGE || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image)) {
@@ -166,7 +180,7 @@ Deno.serve(async (request) => {
   if (!noted.ok) return reply(401, { error: 'session' })
 
   try {
-    return reply(200, { items: await askAll(key, instructions(names), image) })
+    return reply(200, { items: await askAll(ready, instructions(names), image) })
   } catch (error) {
     const code = error instanceof AiError ? error.code : 'ai'
     return reply(code === 'setup' ? 503 : code === 'slow' ? 504 : 502, { error: code })
