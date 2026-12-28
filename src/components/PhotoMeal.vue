@@ -8,7 +8,7 @@ import { useFoodsStore } from '@/stores/foods'
 // `resize` cambia el contenido y hace que la ventana se adapte.
 const props = defineProps<{ resize: (update: () => void) => void }>()
 const portions = defineModel<Portion[]>({ required: true })
-defineEmits<{ search: [] }>()
+defineEmits<{ search: []; swap: [item: Portion] }>()
 
 const foods = useFoodsStore()
 const camera = useTemplateRef('camera')
@@ -93,9 +93,9 @@ onBeforeUnmount(() => {
     <p v-else-if="state === 'failed'" class="mt-4 text-center text-pretty" role="alert">{{ message }}</p>
 
     <template v-else-if="state === 'ready'">
-      <PortionList v-model="portions" class="mt-4" :resize="resize" />
+      <PortionList v-model="portions" class="mt-4" :resize="resize" @swap="$emit('swap', $event)" />
       <p class="mt-3 text-sm text-pretty text-mist">
-        {{ portions.length ? 'Con una foto, las cantidades son aproximadas. Revísalas, y ten en cuenta el aceite o las salsas que no se vean.' : 'Has quitado todo. Prueba con otra foto o búscalo a mano.' }}
+        {{ portions.length ? 'Con una foto, las cantidades son aproximadas. Si algo no es lo que pone, cámbialo con el lápiz, y ten en cuenta el aceite o las salsas que no se vean.' : 'Has quitado todo. Prueba con otra foto o búscalo a mano.' }}
       </p>
     </template>
 

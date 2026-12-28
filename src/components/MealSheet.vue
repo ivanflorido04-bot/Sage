@@ -8,6 +8,7 @@ import FoodPortion from './FoodPortion.vue'
 import FoodSearch from './FoodSearch.vue'
 import FormError from './FormError.vue'
 import GlassTabs from './GlassTabs.vue'
+import PencilIcon from './PencilIcon.vue'
 import PhotoMeal from './PhotoMeal.vue'
 import SubmitButton from './SubmitButton.vue'
 import VoiceMeal from './VoiceMeal.vue'
@@ -22,7 +23,8 @@ const props = defineProps<{ meal: Meal | null; type: string }>()
 const open = defineModel<boolean>({ required: true })
 
 // La ventana va por pasos: buscar → cantidad, con desvíos para decirlo por voz, hacer una foto, crear un alimento o escribir solo las calorías.
-type Step = 'search' | 'portion' | 'voice' | 'photo' | 'create' | 'manual'
+// Desde la cantidad, la voz o la foto también se puede cambiar un alimento por otro.
+type Step = 'search' | 'swap' | 'portion' | 'voice' | 'photo' | 'create' | 'manual'
 
 const diary = useDiaryStore()
 const foods = useFoodsStore()
@@ -33,9 +35,13 @@ const grams = ref<number | null>(null)
 const portions = ref<Portion[]>([]) // lo que ha entendido por la voz o la foto
 const dictation = useDictation()
 const editingFood = ref(false)
+// Lo que estamos cambiando por otro alimento, y el paso al que hay que volver. Sin `item`, es el de la cantidad.
+const swapping = ref<{ from: Step; item?: Portion } | null>(null)
+// Mientras eliges el otro, el paso anterior sigue ahí escondido: así no se pierden la foto ni las cantidades.
+const formStep = computed(() => swapping.value?.from ?? step.value)
 const form = reactive({ name: '', calories: '', type: '' })
 // La voz y la foto proponen varios alimentos de una vez.
-const several = computed(() => step.value === 'voice' || step.value === 'photo')
+const several = computed(() => formStep.value === 'voice' || formStep.value === 'photo')
 const errors = reactive({ name: '', calories: '', grams: '' })
 const formError = ref('')
 const busy = ref<'save' | 'delete' | null>(null)
@@ -43,18 +49,20 @@ const confirmDelete = ref(false)
 
 const title = computed(() => {
   if (step.value === 'create') return editingFood.value ? 'Editar alimento' : 'Crear alimento'
+  if (step.value === 'swap') return 'Cambiar alimento'
   if (step.value === 'voice') return 'Por voz'
   if (step.value === 'photo') return 'Tu plato'
   if (step.value === 'portion') return food.value!.name
   return props.meal ? 'Editar comida' : 'Añadir comida'
 })
 // Al editar una comida, lo primero que se ve ya es su cantidad: no hay a dónde volver.
-const canGoBack = computed(() => step.value !== 'search' && (!props.meal || step.value === 'create'))
+const canGoBack = computed(() => step.value !== 'search' && (!props.meal || step.value === 'create' || step.value === 'swap'))
 
 // Cada vez que se abre, ponemos los datos de partida.
 watch(open, (value) => {
   dictation.stop()
   if (!value) return
+  swapping.value = null
   const { meal } = props
   food.value = meal && foodFromMeal(meal, foods.byName(meal.name))
   grams.value = meal?.grams ?? null
@@ -81,10 +89,31 @@ function go(next: Step, prepare?: () => void) {
 }
 
 function pick(item: FoodItem) {
+  if (swapping.value) return swap(item)
   go('portion', () => {
     food.value = item
     // Si es favorito, con la cantidad que guardaste.
     grams.value = diary.favorites.find(({ name }) => name === item.name)?.grams ?? item.servingGrams
+  })
+}
+
+const openSwap = (item?: Portion) => go('swap', () => (swapping.value = { from: step.value, item }))
+const similar = computed(() => swapping.value?.item?.options?.filter((option) => option.food.id !== swapping.value?.item?.food.id))
+
+function swap(next: FoodItem) {
+  const { from, item } = swapping.value!
+  const before = item?.food ?? food.value!
+  const amount = item?.grams ?? grams.value
+  // Los gramos se quedan como estaban. Pero si era una ración justa del otro, ponemos una ración de este.
+  const usual = (which: FoodItem) => item?.options?.find((option) => option.food.id === which.id)?.grams ?? foods.byName(which.name)?.servingGrams
+  const adjusted = amount && amount !== usual(before) ? amount : usual(next) ?? next.servingGrams
+  go(from, () => {
+    if (item) Object.assign(item, { food: next, grams: adjusted, estimated: false })
+    else {
+      food.value = next
+      grams.value = adjusted
+    }
+    swapping.value = null
   })
 }
 
@@ -113,7 +142,12 @@ const create = (name: string) => go('create', () => {
   editingFood.value = false
 })
 const editFood = () => go('create', () => (editingFood.value = true))
-const back = () => go(step.value === 'create' && editingFood.value ? 'portion' : 'search')
+function back() {
+  if (step.value === 'create' && editingFood.value) return go('portion')
+  if (step.value === 'create' && swapping.value) return go('swap')
+  if (step.value === 'swap') return go(swapping.value!.from, () => (swapping.value = null))
+  return go('search')
+}
 
 async function submit() {
   if (busy.value) return
@@ -187,18 +221,22 @@ async function run(action: 'save' | 'delete', task: () => Promise<void>) {
 
 <template>
   <BaseSheet ref="sheet" v-model="open" :title="title" :back="canGoBack" @back="back">
-    <FoodSearch v-if="step === 'search'" class="step" :place="place" :add-now="addNow" @pick="pick" @create="create" @photo="openPhoto" @voice="openVoice" @manual="(name) => go('manual', () => (form.name = name))" />
+    <FoodSearch v-if="step === 'search' || step === 'swap'" :key="step" class="step" :swapping="step === 'swap'" :similar="similar" :place="place" :add-now="addNow" @pick="pick" @create="create" @photo="openPhoto" @voice="openVoice" @manual="(name) => go('manual', () => (form.name = name))" />
     <FoodForm v-else-if="step === 'create'" class="step" :food="editingFood ? food : null" :name="form.name" @saved="pick" @removed="go('search')" />
 
-    <form v-else :key="step" class="step space-y-5" novalidate @submit.prevent="submit">
+    <form v-if="formStep !== 'search' && formStep !== 'create'" v-show="formStep === step" :key="formStep" class="step space-y-5" novalidate @submit.prevent="submit">
       <FormError :message="formError" />
-      <template v-if="step === 'portion'">
+      <template v-if="formStep === 'portion'">
         <FoodPortion :key="food!.id" v-model="grams" :food="food!" :error="errors.grams" />
         <FavoriteButton v-if="foods.byName(food!.name)" class="-mt-1" :food="food!" :grams="grams" />
+        <button v-if="meal" type="button" class="glass-button flex h-12 w-full items-center justify-center gap-2 rounded-full font-semibold" @click="openSwap()">
+          <PencilIcon class="size-5 text-lime" />
+          Cambiar por otro alimento
+        </button>
         <button v-if="food!.mine && !meal" type="button" class="-mt-2 h-10 w-full font-semibold text-lime" @click="editFood">Editar este alimento</button>
       </template>
-      <PhotoMeal v-else-if="step === 'photo'" v-model="portions" :resize="resize" @search="go('search')" />
-      <VoiceMeal v-else-if="step === 'voice'" v-model="portions" :dictation="dictation" :resize="resize" @search="go('search')" />
+      <PhotoMeal v-else-if="formStep === 'photo'" v-model="portions" :resize="resize" @swap="openSwap" @search="go('search')" />
+      <VoiceMeal v-else-if="formStep === 'voice'" v-model="portions" :dictation="dictation" :resize="resize" @swap="openSwap" @search="go('search')" />
       <template v-else>
         <BaseInput v-model="form.name" label="¿Qué has comido?" autocomplete="off" autofocus :error="errors.name" />
         <BaseInput v-model="form.calories" label="Calorías (kcal)" autocomplete="off" inputmode="numeric" :error="errors.calories" />

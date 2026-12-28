@@ -9,7 +9,7 @@ import { useFoodsStore } from '@/stores/foods'
 // `resize` cambia el contenido y hace que la ventana se adapte.
 const props = defineProps<{ dictation: Dictation; resize: (update: () => void) => void }>()
 const portions = defineModel<Portion[]>({ required: true })
-defineEmits<{ search: [] }>()
+defineEmits<{ search: []; swap: [item: Portion] }>()
 
 const foods = useFoodsStore()
 const { supported, listening, heard, error } = props.dictation
@@ -50,7 +50,7 @@ watch(listening, (on) => {
 
 <template>
   <div>
-    <PortionList v-if="ready" v-model="portions" class="mb-4" :resize="resize" />
+    <PortionList v-if="ready" v-model="portions" class="mb-4" :resize="resize" @swap="$emit('swap', $event)" />
     <p v-if="unknown.length && ready" class="mb-4 text-sm text-pretty text-coral" role="status">
       No conozco {{ unknown.map((word) => `«${word}»`).join(', ') }}. Dilo de otra forma o búscalo a mano.
     </p>

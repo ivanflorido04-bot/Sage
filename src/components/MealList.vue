@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import PencilIcon from './PencilIcon.vue'
 import { addDays, today } from '@/lib/dates'
 import { formatNumber, mealTypes, sumCalories, type Meal } from '@/lib/meals'
 import { formatDecimal } from '@/lib/nutrition'
@@ -79,15 +80,16 @@ onBeforeUnmount(() => clearTimeout(timer))
         <li v-for="meal in group.meals" :key="meal.id">
           <button
             type="button"
-            class="-ml-3 flex w-[calc(100%-1.875rem)] items-baseline justify-between gap-4 rounded-xl py-1.5 pr-0 pl-3 text-left transition-colors hover:bg-white/6"
+            class="-ml-3 flex w-[calc(100%+0.75rem)] items-center gap-3.5 rounded-xl py-1.5 pl-3 text-left transition-colors hover:bg-white/6"
             :aria-label="`Editar ${meal.name}, ${meal.calories} kcal`"
             @click="$emit('edit', meal)"
           >
-            <span class="min-w-0 break-words">
+            <span class="min-w-0 flex-1 break-words">
               {{ meal.name }}
               <span v-if="meal.grams" class="text-sm whitespace-nowrap text-mist">· {{ formatDecimal(meal.grams) }} {{ meal.unit }}</span>
             </span>
             <span class="text-mist tabular-nums">{{ formatNumber(meal.calories) }}</span>
+            <PencilIcon class="mx-3 size-4 shrink-0 text-lime" />
           </button>
         </li>
       </TransitionGroup>
