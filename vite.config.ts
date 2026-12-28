@@ -22,7 +22,7 @@ export default defineConfig({
         short_name: brand.name,
         description: brand.slogan,
         lang: 'es',
-        theme_color: '#154d31',
+        theme_color: '#07160e',
         background_color: '#07160e',
         display: 'standalone',
         icons: [

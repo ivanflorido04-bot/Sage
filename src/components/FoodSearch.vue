@@ -6,7 +6,7 @@ import { formatDecimal, portion, searchFoods, type FoodItem } from '@/lib/nutrit
 import { useDiaryStore } from '@/stores/diary'
 import { useFoodsStore } from '@/stores/foods'
 
-const emit = defineEmits<{ pick: [food: FoodItem]; create: [name: string]; photo: [file: File | null]; voice: []; manual: [name: string] }>()
+defineEmits<{ pick: [food: FoodItem]; create: [name: string]; photo: []; voice: []; manual: [name: string] }>()
 
 // `addNow` apunta un favorito sin pasar por la pantalla de la cantidad.
 const props = defineProps<{ place: string; addNow: (food: FoodItem, grams: number) => Promise<void> }>()
@@ -16,7 +16,6 @@ const diary = useDiaryStore()
 const query = ref('')
 const filter = ref('all')
 const list = useTemplateRef('list')
-const picker = useTemplateRef('picker')
 
 const filters = [
   { id: 'all', label: 'Todos' },
@@ -74,16 +73,6 @@ async function add({ food, grams }: Row) {
   }
 }
 
-// La primera vez explicamos a dónde va la foto. Después, directo a la cámara.
-function openCamera() {
-  if (localStorage.getItem('photo-notice')) picker.value?.click()
-  else emit('photo', null)
-}
-function choose(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  if (file) emit('photo', file)
-}
-
 watch([query, filter], () => list.value?.scrollTo(0, 0))
 </script>
 
@@ -101,13 +90,12 @@ watch([query, filter], () => list.value?.scrollTo(0, 0))
           <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" />
         </svg>
       </button>
-      <button type="button" aria-label="Hacer una foto" class="glass-button grid size-12 shrink-0 place-items-center rounded-full" @click="openCamera">
+      <button type="button" aria-label="Hacer una foto" class="glass-button grid size-12 shrink-0 place-items-center rounded-full" @click="$emit('photo')">
         <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.3-2h6l1.3 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
           <circle cx="12" cy="12.8" r="3.4" />
         </svg>
       </button>
-      <input ref="picker" type="file" accept="image/*" class="hidden" aria-label="Elegir foto" @change="choose" />
     </div>
     <GlassTabs v-model="filter" label="Qué buscar" :options="filters" />
 

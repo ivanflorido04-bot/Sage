@@ -6,21 +6,27 @@ import { recognizeMeal } from '@/lib/photo'
 import { useFoodsStore } from '@/stores/foods'
 
 // `resize` cambia el contenido y hace que la ventana se adapte.
-const props = defineProps<{ file: File | null; resize: (update: () => void) => void }>()
+const props = defineProps<{ resize: (update: () => void) => void }>()
 const portions = defineModel<Portion[]>({ required: true })
 defineEmits<{ search: [] }>()
 
 const foods = useFoodsStore()
-const picker = useTemplateRef('picker')
-const state = ref<'intro' | 'looking' | 'ready' | 'failed'>(props.file ? 'looking' : 'intro')
+const camera = useTemplateRef('camera')
+const gallery = useTemplateRef('gallery')
+// En un ordenador «hacer foto» abriría los archivos igual que el otro botón, así que sobra.
+const hasCamera = matchMedia('(pointer: coarse)').matches
+const state = ref<'intro' | 'looking' | 'ready' | 'failed'>('intro')
 const photo = ref('')
 const message = ref('')
+const waiting = ref(false) // lleva un rato mirando
 let current = 0 // para no hacer caso a la respuesta de una foto anterior
 
 async function look(file: File) {
   const request = ++current
   URL.revokeObjectURL(photo.value)
   photo.value = URL.createObjectURL(file)
+  waiting.value = false
+  const timer = setTimeout(() => (waiting.value = true), 12_000)
   try {
     const found = await recognizeMeal(file, foods.all)
     if (request !== current) return
@@ -35,6 +41,8 @@ async function look(file: File) {
       state.value = 'failed'
       message.value = (error as Error).message
     })
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -43,7 +51,6 @@ function choose(event: Event) {
   const file = input.files?.[0]
   input.value = '' // para poder elegir la misma otra vez
   if (!file) return
-  localStorage.setItem('photo-notice', 'seen')
   props.resize(() => {
     portions.value = []
     state.value = 'looking'
@@ -51,7 +58,14 @@ function choose(event: Event) {
   })
 }
 
-if (props.file) look(props.file)
+// Vuelve al principio, para elegir entre cámara y galería.
+function again() {
+  props.resize(() => {
+    portions.value = []
+    state.value = 'intro'
+  })
+}
+
 onBeforeUnmount(() => {
   current++
   URL.revokeObjectURL(photo.value)
@@ -60,7 +74,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div>
-    <input ref="picker" type="file" accept="image/*" class="hidden" aria-label="Elegir foto" @change="choose" />
+    <!-- capture abre la cámara. Sin él, muchos móviles Android solo enseñan la galería. -->
+    <input ref="camera" type="file" accept="image/*" capture="environment" class="hidden" aria-label="Hacer foto" @change="choose" />
+    <input ref="gallery" type="file" accept="image/*" class="hidden" aria-label="Elegir foto" @change="choose" />
 
     <div v-if="state === 'intro'" class="text-center">
       <p class="text-pretty">Haz una foto a tu plato y te digo qué lleva. Tú lo revisas antes de guardarlo.</p>
@@ -73,7 +89,7 @@ onBeforeUnmount(() => {
       <img :src="photo" alt="Tu foto" />
     </figure>
 
-    <p v-if="state === 'looking'" class="mt-4 text-center font-semibold" role="status">Mirando tu plato…</p>
+    <p v-if="state === 'looking'" class="mt-4 text-center font-semibold" role="status">{{ waiting ? 'Está tardando un poco. Sigo mirando…' : 'Mirando tu plato…' }}</p>
     <p v-else-if="state === 'failed'" class="mt-4 text-center text-pretty" role="alert">{{ message }}</p>
 
     <template v-else-if="state === 'ready'">
@@ -83,11 +99,17 @@ onBeforeUnmount(() => {
       </p>
     </template>
 
-    <div v-if="state !== 'looking'" class="mt-4 grid gap-3" :class="{ 'grid-cols-2': state !== 'intro' }">
-      <button type="button" class="glass-button h-12 rounded-full px-2 font-semibold" :class="{ 'glass-lime': state !== 'ready' }" @click="picker?.click()">
-        {{ state === 'intro' ? 'Hacer o elegir una foto' : 'Otra foto' }}
+    <div v-if="state === 'intro'" class="mt-5 grid gap-3">
+      <button v-if="hasCamera" type="button" class="glass-button glass-lime h-13 rounded-full px-2 font-semibold" @click="camera?.click()">Hacer foto</button>
+      <button type="button" class="glass-button h-13 rounded-full px-2 font-semibold" :class="{ 'glass-lime': !hasCamera }" @click="gallery?.click()">
+        {{ hasCamera ? 'Elegir de la galería' : 'Elegir una foto' }}
       </button>
-      <button v-if="state !== 'intro'" type="button" class="glass-button h-12 rounded-full px-2 font-semibold" @click="$emit('search')">Buscar a mano</button>
+    </div>
+    <div v-else-if="state !== 'looking'" class="mt-4 grid grid-cols-2 gap-3">
+      <button type="button" class="glass-button h-12 rounded-full px-2 font-semibold" :class="{ 'glass-lime': state !== 'ready' }" @click="again">
+        Otra foto
+      </button>
+      <button type="button" class="glass-button h-12 rounded-full px-2 font-semibold" @click="$emit('search')">Buscar a mano</button>
     </div>
   </div>
 </template>

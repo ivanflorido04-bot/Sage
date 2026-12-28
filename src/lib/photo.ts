@@ -10,6 +10,8 @@ const messages: Record<string, string> = {
   setup: 'El reconocimiento de fotos todavía no está configurado.',
   limit: 'Has llegado al límite de fotos de hoy. Puedes buscar el alimento a mano.',
   busy: 'Ahora mismo hay mucha gente usándolo. Prueba otra vez en un minuto.',
+  slow: 'La IA está tardando demasiado en contestar. Prueba otra vez en un rato o busca el alimento a mano.',
+  ai: 'La IA no ha sabido contestar. Prueba otra vez o busca el alimento a mano.',
   session: 'Tu sesión ha caducado. Vuelve a entrar y prueba otra vez.',
   image: 'No se ha podido abrir esa foto. Prueba con otra.',
 }

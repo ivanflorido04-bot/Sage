@@ -3,10 +3,13 @@
 //
 // Secretos (Supabase > Edge Functions > Secrets):
 //   NVIDIA_API_KEY      obligatorio
-//   AI_URL y AI_MODEL   opcionales: para usar otra IA compatible sin tocar el código
+//   AI_URL y AI_MODELS  opcionales: para usar otra IA compatible sin tocar el código
 
 const url = Deno.env.get('AI_URL') ?? 'https://integrate.api.nvidia.com/v1/chat/completions'
-const model = Deno.env.get('AI_MODEL') ?? 'qwen/qwen4-35b-a3b'
+// Por orden de preferencia. Si uno tarda, preguntamos también al siguiente.
+const models = (Deno.env.get('AI_MODELS') ?? 'qwen/qwen4-35b-a3b,google/gemma-3-12b-it,thinkingmachines/inkling-2-small').split(',')
+const NEXT_AFTER = 12_000 // milisegundos de espera antes de preguntar al siguiente
+const GIVE_UP = 100_000
 const DAILY_LIMIT = 30
 const MAX_IMAGE = 2_000_000 // letras en base64: 1,5 MB de foto
 
@@ -59,6 +62,80 @@ function clean(items: unknown) {
   })
 }
 
+type Problem = 'setup' | 'busy' | 'slow' | 'ai'
+class AiError extends Error {
+  code: Problem
+  constructor(code: Problem, detail: string) {
+    super(detail)
+    this.code = code
+  }
+}
+
+async function ask(model: string, key: string, prompt: string, image: string, signal: AbortSignal) {
+  const answer = await fetch(url, {
+    method: 'POST',
+    signal,
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: image } }] }],
+      max_tokens: 1200,
+      temperature: 0.2,
+      stream: false,
+      // Solo Qwen: los demás pueden no admitirlo. Sin «pensar en voz alta» responde antes.
+      ...(model.startsWith('qwen/') && {
+        response_format: { type: 'json_schema', json_schema: { name: 'meal', strict: true, schema } },
+        chat_template_kwargs: { enable_thinking: false },
+      }),
+    }),
+  })
+  if (!answer.ok) {
+    const code = answer.status === 401 ? 'setup' : answer.status === 429 ? 'busy' : 'ai'
+    throw new AiError(code, `${answer.status} ${(await answer.text()).slice(0, 300)}`)
+  }
+  const text: string = (await answer.json()).choices[0].message.content
+  return clean(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)).items)
+}
+
+// Gana el primero que conteste bien, y dejamos de esperar a los demás.
+async function askAll(key: string, prompt: string, image: string) {
+  const stop = new AbortController()
+  const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(GIVE_UP)])
+  const problems: Problem[] = []
+  const attempts: ReturnType<typeof ask>[] = []
+  const attempt = async (model: string, i: number) => {
+    // Su turno llega cuando el anterior tarda demasiado o falla.
+    if (i) await Promise.race([attempts[i - 1]!.catch(() => {}), new Promise((resolve) => setTimeout(resolve, i * NEXT_AFTER))])
+    signal.throwIfAborted()
+    const start = Date.now()
+    try {
+      const items = await ask(model, key, prompt, image, signal)
+      console.log(model, 'ha respondido en', Date.now() - start, 'ms')
+      return items
+    } catch (error) {
+      const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
+      const code = error instanceof AiError ? error.code : timedOut ? 'slow' : 'ai'
+      // En el registro va el motivo, nunca la foto ni la clave.
+      if (!stop.signal.aborted) {
+        problems.push(code)
+        console.error(model, 'ha fallado tras', Date.now() - start, 'ms:', error instanceof Error ? error.message : error)
+      }
+      // Con la clave mal puesta fallarían todos: no hace falta esperar.
+      if (code === 'setup') stop.abort()
+      throw error
+    }
+  }
+  models.forEach((model, i) => attempts.push(attempt(model, i)))
+  try {
+    return await Promise.any(attempts)
+  } catch {
+    const code = (['setup', 'slow', 'busy'] as const).find((kind) => problems.includes(kind)) ?? 'ai'
+    throw new AiError(code, 'Ningún modelo ha respondido')
+  } finally {
+    stop.abort()
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { headers: cors })
   if (request.method !== 'POST') return reply(405, { error: 'method' })
@@ -89,31 +166,9 @@ Deno.serve(async (request) => {
   if (!noted.ok) return reply(401, { error: 'session' })
 
   try {
-    const answer = await fetch(url, {
-      method: 'POST',
-      signal: AbortSignal.timeout(45_000),
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: 'user', content: [{ type: 'text', text: instructions(names) }, { type: 'image_url', image_url: { url: image } }] }],
-        max_tokens: 1200,
-        temperature: 0.2,
-        stream: false,
-        response_format: { type: 'json_schema', json_schema: { name: 'meal', strict: true, schema } },
-        // Sin «pensar en voz alta»: responde antes. Es un ajuste propio de NVIDIA.
-        ...(url.includes('nvidia.com') && { chat_template_kwargs: { enable_thinking: false } }),
-      }),
-    })
-    if (!answer.ok) {
-      // En el registro va el motivo, nunca la foto ni la clave.
-      console.error('La IA ha respondido', answer.status, (await answer.text()).slice(0, 300))
-      const setup = answer.status === 401 || answer.status === 403
-      return reply(setup ? 503 : 502, { error: setup ? 'setup' : answer.status === 429 ? 'busy' : 'ai' })
-    }
-    const text: string = (await answer.json()).choices[0].message.content
-    return reply(200, { items: clean(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)).items) })
+    return reply(200, { items: await askAll(key, instructions(names), image) })
   } catch (error) {
-    console.error('No se ha podido leer la foto:', error instanceof Error ? error.message : error)
-    return reply(502, { error: 'ai' })
+    const code = error instanceof AiError ? error.code : 'ai'
+    return reply(code === 'setup' ? 503 : code === 'slow' ? 504 : 502, { error: code })
   }
 })

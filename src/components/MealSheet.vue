@@ -30,7 +30,6 @@ const sheet = useTemplateRef('sheet')
 const step = ref<Step>('search')
 const food = ref<FoodItem | null>(null)
 const grams = ref<number | null>(null)
-const file = ref<File | null>(null)
 const portions = ref<Portion[]>([]) // lo que ha entendido por la voz o la foto
 const dictation = useDictation()
 const editingFood = ref(false)
@@ -96,10 +95,7 @@ async function addNow(item: FoodItem, amount: number) {
   foods.remember(item.name)
 }
 
-const openPhoto = (picked: File | null) => go('photo', () => {
-  file.value = picked
-  portions.value = []
-})
+const openPhoto = () => go('photo', () => (portions.value = []))
 // El micrófono se enciende aquí mismo, dentro del toque: algunos navegadores no lo permiten después.
 function openVoice() {
   if (localStorage.getItem('voice-notice')) dictation.start()
@@ -201,7 +197,7 @@ async function run(action: 'save' | 'delete', task: () => Promise<void>) {
         <FavoriteButton v-if="foods.byName(food!.name)" class="-mt-1" :food="food!" :grams="grams" />
         <button v-if="food!.mine && !meal" type="button" class="-mt-2 h-10 w-full font-semibold text-lime" @click="editFood">Editar este alimento</button>
       </template>
-      <PhotoMeal v-else-if="step === 'photo'" v-model="portions" :file="file" :resize="resize" @search="go('search')" />
+      <PhotoMeal v-else-if="step === 'photo'" v-model="portions" :resize="resize" @search="go('search')" />
       <VoiceMeal v-else-if="step === 'voice'" v-model="portions" :dictation="dictation" :resize="resize" @search="go('search')" />
       <template v-else>
         <BaseInput v-model="form.name" label="¿Qué has comido?" autocomplete="off" autofocus :error="errors.name" />
