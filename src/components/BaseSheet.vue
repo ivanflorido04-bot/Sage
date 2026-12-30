@@ -81,7 +81,7 @@ function onClose() {
   --gap: 0.75rem;
   --bottom: max(var(--gap), env(safe-area-inset-bottom));
   --blur: 20px;
-  --tint: rgb(13 38 25 / 0.62);
+  --tint: rgb(13 38 25 / var(--glass-sheet, 0.62));
   --rim: 0.5;
   position: fixed;
   inset: auto var(--gap) var(--bottom);

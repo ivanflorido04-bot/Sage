@@ -5,9 +5,12 @@ import './assets/main.css'
 import { brand } from './brand'
 import App from './App.vue'
 import { vGlass } from './lib/glass'
+import { startLook } from './lib/look'
 import router from './router'
 
 document.title = brand.name
+
+startLook()
 
 const app = createApp(App)
 

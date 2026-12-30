@@ -1,5 +1,5 @@
 import { onBeforeUnmount } from 'vue'
-import { reducedMotion } from './useSpring'
+import { reducedMotion } from './look'
 
 // El último botón pulsado: de él nacen las ventanas.
 let pressed: { element: HTMLElement; time: number } | null = null

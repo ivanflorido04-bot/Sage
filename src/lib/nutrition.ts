@@ -14,7 +14,24 @@ export interface FoodItem {
   servingGrams: number
   words: string // otras palabras para encontrarlo
   mine: boolean
+  recipe?: Recipe // solo en los platos que creas tú
 }
+
+export type DishIconId = 'plate' | 'bowl' | 'salad' | 'burger' | 'toast' | 'pot' | 'egg' | 'fish' | 'pizza' | 'shake' | 'cup' | 'fruit'
+
+// De qué está hecho un plato. Los valores de cada ingrediente son por 100 g o 100 ml.
+export interface Recipe {
+  icon: DishIconId
+  servings: number
+  ingredients: (Pick<FoodItem, 'name' | 'unit' | 'calories' | 'protein' | 'carbs' | 'fat'> & { grams: number })[]
+}
+
+// Los ingredientes, listos para volver a cambiarlos.
+export const portionsOf = ({ ingredients }: Recipe): Portion[] =>
+  ingredients.map(({ grams, ...values }, id) => ({
+    id, grams, estimated: false,
+    food: { ...values, id: `ingredient-${id}`, kind: 'food', serving: 'ración', servingGrams: grams, words: '', mine: false },
+  }))
 
 // Una cantidad de un alimento, antes de guardarla. La proponen la voz y la foto.
 export interface Portion {
@@ -38,7 +55,9 @@ export interface Macros {
 }
 
 // Reparte las calorías del día: la proteína que toca, un 30 % de grasa y el resto, hidratos.
-export function macroGoals(calories: number, proteinGoal: number): Macros {
+// Con `fatGoal` el reparto lo has elegido tú, y la proteína y la grasa se respetan.
+export function macroGoals(calories: number, proteinGoal: number, fatGoal?: number | null): Macros {
+  if (fatGoal) return { protein: proteinGoal, fat: fatGoal, carbs: Math.max(0, Math.round((calories - proteinGoal * 4 - fatGoal * 9) / 4)) }
   const protein = Math.min(proteinGoal, Math.round((calories * 0.35) / 4))
   const fat = Math.round((calories * 0.3) / 9)
   return { protein, fat, carbs: Math.max(0, Math.round((calories - protein * 4 - fat * 9) / 4)) }
@@ -72,6 +91,13 @@ export function foodFromMeal(meal: Meal, known?: FoodItem): FoodItem | null {
     serving: known?.serving ?? 'ración', servingGrams: known?.servingGrams ?? meal.grams, words: '', mine: false,
   }
 }
+
+// Varias comidas apuntadas, como ingredientes de un plato. Las que solo tienen calorías no sirven: no sabemos cuánto pesaban.
+export const portionsFromMeals = (meals: Meal[], byName: (name: string) => FoodItem | undefined): Portion[] =>
+  meals.flatMap((meal, index) => {
+    const food = foodFromMeal(meal, byName(meal.name))
+    return food ? [{ id: index + 1, food, grams: meal.grams!, estimated: false }] : []
+  })
 
 // "Plátano" y "platano" son lo mismo para el buscador.
 export const plain = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()

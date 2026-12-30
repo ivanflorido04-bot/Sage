@@ -9,12 +9,12 @@ type FoodRow = Database['public']['Tables']['foods']['Row']
 export type FoodInput = Database['public']['Tables']['foods']['Insert']
 
 const toItem = (row: FoodRow): FoodItem => ({
-  id: row.id, name: row.name, kind: row.kind === 'supplement' ? 'supplement' : 'food', unit: row.unit === 'ml' ? 'ml' : 'g',
+  id: row.id, name: row.name, kind: row.kind === 'supplement' || row.kind === 'dish' ? row.kind : 'food', unit: row.unit === 'ml' ? 'ml' : 'g',
   calories: row.calories, protein: row.protein, carbs: row.carbs, fat: row.fat,
-  serving: 'ración', servingGrams: row.serving_grams, words: '', mine: true,
+  serving: 'ración', servingGrams: row.serving_grams, words: '', mine: true, recipe: row.recipe ?? undefined,
 })
 
-// Los alimentos que puedes apuntar: los de la app y los que has creado tú.
+// Los alimentos que puedes apuntar: los de la app y los alimentos y platos que has creado tú.
 export const useFoodsStore = defineStore('foods', () => {
   const mine = ref<FoodItem[]>([])
   const recentNames = ref<string[]>([])

@@ -1,0 +1,14 @@
+/* Lo que eliges en Ajustes → Cristal y movimiento (src/lib/look.ts). */
+.no-motion {
+  /* El círculo de «cargando» sí gira: avisa de que hay que esperar. */
+  *:not(.animate-spin),
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.still-mascot .mascot * {
+  animation: none !important;
+}

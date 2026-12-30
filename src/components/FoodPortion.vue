@@ -66,7 +66,7 @@ const calories = useCountUp(() => facts.value.calories)
       <p class="mb-3 text-center text-3xl font-bold tracking-tight tabular-nums">{{ formatNumber(calories) }} <span class="text-base font-medium tracking-normal text-mist">kcal</span></p>
       <MacroSummary :macros="facts" />
     </div>
-    <p v-if="food.kind === 'dish'" class="mt-3 text-sm text-pretty text-mist">Es una receta casera aproximada: la tuya puede variar.</p>
+    <p v-if="food.kind === 'dish' && !food.mine" class="mt-3 text-sm text-pretty text-mist">Es una receta casera aproximada: la tuya puede variar.</p>
     <p v-else-if="food.kind === 'supplement' && !food.mine" class="mt-3 text-sm text-pretty text-mist">Cada marca es distinta. Para que sea exacto, crea el tuyo con los datos del bote.</p>
   </div>
 </template>

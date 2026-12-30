@@ -3,7 +3,7 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import FoodIcon from './FoodIcon.vue'
 import { foodPhoto, type Food } from '@/lib/foods'
 import { questions } from '@/lib/quiz'
-import { reducedMotion } from '@/lib/useSpring'
+import { reducedMotion } from '@/lib/look'
 
 const props = defineProps<{ served: number }>()
 

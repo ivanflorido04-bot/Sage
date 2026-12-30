@@ -17,11 +17,13 @@ export const useDiaryStore = defineStore('diary', () => {
   const name = ref('')
   const goal = ref<number | null>(null)
   const proteinGoal = ref<number | null>(null)
+  const fatGoal = ref<number | null>(null) // null: los macros los reparte la app
   const quiz = ref<SavedQuiz | null>(null) // tus respuestas del cuestionario
   const quizSeen = ref(true)
   const checklist = ref<string[] | null>(null) // null: aún no has elegido qué sale
   const favorites = ref<Favorite[]>([])
   const mascot = ref<Mascot | null>(null) // null: la de siempre, sin personalizar
+  const weightGoal = ref<number | null>(null)
   const profileReady = ref(false) // hasta que no llega, no dejamos guardarlo
   const loading = ref(false)
   const failed = ref(false)
@@ -37,7 +39,7 @@ export const useDiaryStore = defineStore('diary', () => {
   const macros = computed(() => sumMacros(dayMeals.value))
   const withoutMacros = computed(() => dayMeals.value.filter((meal) => meal.protein === null && meal.calories > 0).length)
 
-  const goals = computed(() => (goal.value && proteinGoal.value ? macroGoals(goal.value, proteinGoal.value) : null))
+  const goals = computed(() => (goal.value && proteinGoal.value ? macroGoals(goal.value, proteinGoal.value, fatGoal.value) : null))
 
   // El cuestionario se abre solo una vez, a quien aún no tiene objetivo.
   let quizOffered = ''
@@ -78,11 +80,13 @@ export const useDiaryStore = defineStore('diary', () => {
     name.value = data.name
     goal.value = data.daily_calorie_goal
     proteinGoal.value = data.daily_protein_goal
+    fatGoal.value = data.daily_fat_goal
     quiz.value = data.quiz_answers as SavedQuiz | null
     quizSeen.value = data.quiz_seen_at !== null
     checklist.value = data.checklist
     favorites.value = data.favorites
     mascot.value = data.mascot
+    weightGoal.value = data.weight_goal
     profileReady.value = true
   }
 
@@ -93,7 +97,7 @@ export const useDiaryStore = defineStore('diary', () => {
     // Tu perfil lo dejamos a la vista mientras se actualiza. Si es de otra cuenta, lo quitamos.
     if (profileOwner !== auth.user!.id) {
       name.value = auth.name
-      goal.value = proteinGoal.value = quiz.value = checklist.value = mascot.value = null
+      goal.value = proteinGoal.value = fatGoal.value = quiz.value = checklist.value = mascot.value = weightGoal.value = null
       favorites.value = []
       profileReady.value = false
     }
@@ -146,14 +150,22 @@ export const useDiaryStore = defineStore('diary', () => {
     meals.value = meals.value.filter((meal) => !ids.includes(meal.id))
   }
 
-  async function saveProfile(newName: string, newGoal: number | null) {
+  async function saveName(next: string) {
+    const { error } = await supabase.from('profiles').update({ name: next }).eq('id', auth.user!.id)
+    if (error) throw error
+    name.value = next
+  }
+
+  // Sin `fat`, el reparto de los macros lo hace la app.
+  async function saveGoals(calories: number | null, protein: number | null, fat: number | null) {
     const { error } = await supabase
       .from('profiles')
-      .update({ name: newName, daily_calorie_goal: newGoal })
+      .update({ daily_calorie_goal: calories, daily_protein_goal: protein, daily_fat_goal: fat })
       .eq('id', auth.user!.id)
     if (error) throw error
-    name.value = newName
-    goal.value = newGoal
+    goal.value = calories
+    proteinGoal.value = protein
+    fatGoal.value = fat
   }
 
   async function saveChecklist(ids: string[]) {
@@ -168,6 +180,12 @@ export const useDiaryStore = defineStore('diary', () => {
     mascot.value = next
   }
 
+  async function saveWeightGoal(next: number | null) {
+    const { error } = await supabase.from('profiles').update({ weight_goal: next }).eq('id', auth.user!.id)
+    if (error) throw error
+    weightGoal.value = next
+  }
+
   // Se ve al momento. Si falla, volvemos a lo que había.
   async function saveFavorites(next: Favorite[]) {
     const before = favorites.value
@@ -179,7 +197,7 @@ export const useDiaryStore = defineStore('diary', () => {
   }
 
   // Al salir del cuestionario. Sin respuestas es que ha dicho «Ahora no».
-  // Sin objetivos, los que tuviera se quedan como están.
+  // Sin objetivos, los que tuviera se quedan como están. Con ellos, los macros los vuelve a repartir la app.
   async function saveQuiz(answers?: SavedQuiz, newGoals?: { calories: number | null; protein: number | null }) {
     quizOffered = auth.user!.id
     const { error } = await supabase
@@ -187,7 +205,7 @@ export const useDiaryStore = defineStore('diary', () => {
       .update({
         quiz_seen_at: new Date().toISOString(),
         ...(answers && { quiz_answers: answers }),
-        ...(newGoals && { daily_calorie_goal: newGoals.calories, daily_protein_goal: newGoals.protein }),
+        ...(newGoals && { daily_calorie_goal: newGoals.calories, daily_protein_goal: newGoals.protein, daily_fat_goal: null }),
       })
       .eq('id', auth.user!.id)
     if (error) throw error
@@ -196,11 +214,12 @@ export const useDiaryStore = defineStore('diary', () => {
     if (newGoals) {
       goal.value = newGoals.calories
       proteinGoal.value = newGoals.protein
+      fatGoal.value = null
     }
   }
 
   return {
-    selectedDay, name, goal, goals, quiz, checklist, favorites, mascot, offersQuiz, profileReady, loading, failed, week, dayMeals, previousMeals, consumed, macros, withoutMacros,
-    caloriesOn, progress, start, load, loadProfile, selectDay, addMeal, addMeals, updateMeal, deleteMeal, deleteMeals, saveProfile, saveChecklist, saveMascot, saveFavorites, saveQuiz,
+    selectedDay, name, goal, proteinGoal, fatGoal, goals, quiz, checklist, favorites, mascot, weightGoal, offersQuiz, profileReady, loading, failed, week, dayMeals, previousMeals, consumed, macros, withoutMacros,
+    caloriesOn, progress, start, load, loadProfile, selectDay, addMeal, addMeals, updateMeal, deleteMeal, deleteMeals, saveName, saveGoals, saveChecklist, saveMascot, saveWeightGoal, saveFavorites, saveQuiz,
   }
 })

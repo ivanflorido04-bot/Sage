@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import DishIcon from './DishIcon.vue'
 import GlassTabs from './GlassTabs.vue'
 import { formatNumber } from '@/lib/meals'
 import { formatDecimal, portion, searchFoods, type FoodItem } from '@/lib/nutrition'
 import { useDiaryStore } from '@/stores/diary'
 import { useFoodsStore } from '@/stores/foods'
 
-defineEmits<{ pick: [food: FoodItem]; create: [name: string]; photo: []; voice: []; manual: [name: string] }>()
+defineEmits<{ pick: [food: FoodItem]; create: [name: string]; dish: [name: string]; photo: []; voice: []; manual: [name: string] }>()
 
 // `addNow` apunta un favorito sin pasar por la pantalla de la cantidad.
 // Con `swapping` solo se elige un alimento, para cambiar otro. `similar` son los que más se le parecen.
-const props = defineProps<{ place: string; addNow: (food: FoodItem, grams: number) => Promise<void>; swapping?: boolean; similar?: Row[] }>()
+const props = defineProps<{ place?: string; addNow?: (food: FoodItem, grams: number) => Promise<void>; swapping?: boolean; similar?: Row[] }>()
 
 const store = useFoodsStore()
 const diary = useDiaryStore()
@@ -66,7 +67,7 @@ async function add({ food, grams }: Row) {
   failed.value = false
   quick.set(food.name, 'saving')
   try {
-    await props.addNow(food, grams)
+    await props.addNow?.(food, grams)
     quick.set(food.name, 'done')
     setTimeout(() => quick.delete(food.name), 1600)
   } catch {
@@ -114,7 +115,8 @@ watch([query, filter], () => list.value?.scrollTo(0, 0))
               type="button" class="flex min-w-0 flex-1 items-center justify-between gap-4 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-white/6 active:bg-white/12"
               @click="$emit('pick', food)"
             >
-              <span class="min-w-0">
+              <DishIcon v-if="food.recipe" :id="food.recipe.icon" class="size-6 shrink-0 text-lime" />
+              <span class="min-w-0 flex-1">
                 <span class="block font-semibold break-words">{{ food.name }}</span>
                 <span class="block text-sm text-mist">{{ grams === food.servingGrams ? `1 ${food.serving} · ` : '' }}{{ formatDecimal(grams) }} {{ food.unit }}</span>
               </span>
@@ -133,13 +135,14 @@ watch([query, filter], () => list.value?.scrollTo(0, 0))
         </ul>
       </template>
       <p v-if="!results.length" class="px-3 py-6 text-center text-pretty text-mist">
-        {{ query.trim() ? `No encuentro «${query.trim()}». Puedes crearlo tú.` : 'Aquí verás los alimentos y suplementos que crees.' }}
+        {{ query.trim() ? `No encuentro «${query.trim()}». Puedes crearlo tú.` : 'Aquí verás los alimentos, platos y suplementos que crees.' }}
       </p>
     </div>
 
     <div class="mt-4 grid gap-3" :class="{ 'grid-cols-2': !swapping }">
       <button v-if="!swapping" type="button" class="glass-button h-12 rounded-full px-2 font-semibold" @click="$emit('manual', query.trim())">Solo calorías</button>
-      <button type="button" class="glass-button glass-lime h-12 rounded-full px-2 font-semibold" @click="$emit('create', query.trim())">Crear alimento</button>
+      <button v-if="filter === 'dish' && !swapping" type="button" class="glass-button glass-lime h-12 rounded-full px-2 font-semibold" @click="$emit('dish', query.trim())">Crear plato</button>
+      <button v-else type="button" class="glass-button glass-lime h-12 rounded-full px-2 font-semibold" @click="$emit('create', query.trim())">Crear alimento</button>
     </div>
   </div>
 </template>

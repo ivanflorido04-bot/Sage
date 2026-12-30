@@ -17,6 +17,9 @@ export function addDays(day: string, amount: number): string {
   return toDay(date)
 }
 
+// Cuántos días van de uno a otro.
+export const daysBetween = (from: string, to: string) => Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000)
+
 // Los siete días de la semana, de lunes a domingo.
 export function weekOf(day: string): string[] {
   const sinceMonday = (toDate(day).getDay() + 6) % 7
@@ -28,5 +31,8 @@ export function longDate(day: string): string {
   const text = toDate(day).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
+
+// «12 dic»
+export const dayAndMonth = (day: string) => toDate(day).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 
 export const shortDate = (day: string) => `${'DLMXJVS'[toDate(day).getDay()]} ${toDate(day).getDate()}`

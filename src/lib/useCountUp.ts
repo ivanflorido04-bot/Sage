@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
+import { reducedMotion } from './look'
 
 // Devuelve un número que "corre" hasta su nuevo valor en vez de saltar.
 export function useCountUp(source: () => number, duration = 700) {
@@ -9,7 +10,7 @@ export function useCountUp(source: () => number, duration = 700) {
     source,
     (target) => {
       cancelAnimationFrame(frame)
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (reducedMotion()) {
         shown.value = target
         return
       }

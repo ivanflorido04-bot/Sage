@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import DishIcon from './DishIcon.vue'
 import PencilIcon from './PencilIcon.vue'
 import { addDays, today } from '@/lib/dates'
 import { formatNumber, mealTypes, sumCalories, type Meal } from '@/lib/meals'
-import { formatDecimal } from '@/lib/nutrition'
+import { formatDecimal, portionsFromMeals } from '@/lib/nutrition'
 import { useDiaryStore } from '@/stores/diary'
 import { useFoodsStore } from '@/stores/foods'
 
-defineEmits<{ add: [type: string]; edit: [meal: Meal] }>()
+const emit = defineEmits<{ add: [type: string]; edit: [meal: Meal]; dish: [type: string, meals: Meal[]] }>()
 
 const diary = useDiaryStore()
 const foods = useFoodsStore()
@@ -15,7 +16,7 @@ const foods = useFoodsStore()
 const groups = computed(() =>
   mealTypes.map((type) => {
     const meals = diary.dayMeals.filter((meal) => meal.meal_type === type.id)
-    return { ...type, meals, total: sumCalories(meals), again: diary.loading ? [] : fromPrevious(type.id, meals) }
+    return { ...type, meals, total: sumCalories(meals), again: diary.loading ? [] : fromPrevious(type.id, meals), canBeDish: canBeDish(meals) }
   }),
 )
 
@@ -24,6 +25,20 @@ function fromPrevious(type: string, meals: Meal[]) {
   if (meals.some((meal) => foods.byName(meal.name)?.kind !== 'supplement')) return []
   return diary.previousMeals.filter((meal) => meal.meal_type === type && !meals.some(({ name }) => name === meal.name))
 }
+
+// Dos o más alimentos se pueden guardar juntos como un plato. Si ya tienes uno con lo mismo, no lo ofrecemos.
+function canBeDish(meals: Meal[]) {
+  const list = (names: string[]) => [...names].sort().join('|')
+  const names = portionsFromMeals(meals, foods.byName).map(({ food }) => food.name)
+  return names.length > 1 && !foods.mine.some(({ recipe }) => recipe && list(recipe.ingredients.map(({ name }) => name)) === list(names))
+}
+const saving = ref<{ type: string; dishes: number } | null>(null) // el último que has querido guardar
+const saved = (type: string) => saving.value?.type === type && foods.mine.length > saving.value.dishes
+function saveAsDish(type: string, meals: Meal[]) {
+  saving.value = { type, dishes: foods.mine.length }
+  emit('dish', type, meals)
+}
+
 const again = diary.selectedDay === today() ? 'Repetir lo de ayer' : diary.selectedDay === addDays(today(), 1) ? 'Repetir lo de hoy' : 'Repetir lo anterior'
 
 const busy = ref(false)
@@ -85,6 +100,7 @@ onBeforeUnmount(() => clearTimeout(timer))
             @click="$emit('edit', meal)"
           >
             <span class="min-w-0 flex-1 break-words">
+              <DishIcon v-if="foods.byName(meal.name)?.recipe" :id="foods.byName(meal.name)!.recipe!.icon" class="mr-1 inline size-5 align-[-0.2em] text-lime" />
               {{ meal.name }}
               <span v-if="meal.grams" class="text-sm whitespace-nowrap text-mist">· {{ formatDecimal(meal.grams) }} {{ meal.unit }}</span>
             </span>
@@ -112,6 +128,13 @@ onBeforeUnmount(() => clearTimeout(timer))
           class="-ml-3 h-10 rounded-full px-3 text-sm font-semibold text-lime transition-colors hover:bg-white/8" @click="takeBack(undo)"
         >
           Deshacer
+        </button>
+        <p v-else-if="group.meals.length && saved(group.id)" class="flex h-10 items-center text-sm text-mist" role="status">Guardado en tus platos</p>
+        <button
+          v-else-if="group.canBeDish" type="button" :aria-label="`Guardar como plato lo de ${group.label}`"
+          class="-ml-3 h-10 rounded-full px-3 text-sm font-semibold text-lime transition-colors hover:bg-white/8" @click="saveAsDish(group.id, group.meals)"
+        >
+          Guardar como plato
         </button>
       </Transition>
       <p v-if="failed === group.id" class="mt-2 text-sm text-coral" role="alert">No se ha podido guardar. Comprueba tu conexión y prueba otra vez.</p>

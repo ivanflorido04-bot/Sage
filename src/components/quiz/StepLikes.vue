@@ -3,7 +3,8 @@ import { computed, ref, useTemplateRef } from 'vue'
 import FoodIcon from './FoodIcon.vue'
 import { tastesFor } from '@/lib/quiz'
 import { useDrag } from '@/lib/useDrag'
-import { reducedMotion, useSpring } from '@/lib/useSpring'
+import { reducedMotion } from '@/lib/look'
+import { useSpring } from '@/lib/useSpring'
 import { useQuizStore } from '@/stores/quiz'
 
 const emit = defineEmits<{ picked: [] }>()

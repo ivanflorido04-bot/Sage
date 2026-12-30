@@ -16,9 +16,14 @@
       0 1px 2px rgb(0 0 0 / 0.18);
   }
   .glass {
+    /* --glass-veil y --glass-blur salen de la transparencia elegida en Ajustes. */
+    background:
+      linear-gradient(rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.02)),
+      linear-gradient(rgb(24 50 36 / var(--veil, var(--glass-veil, 0))) 0 0),
+      var(--tint);
     /* --lens la pone v-glass donde el navegador sabe doblar la luz. En los demás queda el desenfoque. */
-    -webkit-backdrop-filter: blur(var(--blur, 3px)) saturate(1.7);
-    backdrop-filter: blur(var(--blur, 3px)) var(--lens,) saturate(1.7) brightness(1.06);
+    -webkit-backdrop-filter: blur(calc(var(--blur, 3px) * var(--glass-blur, 1))) saturate(1.7);
+    backdrop-filter: blur(calc(var(--blur, 3px) * var(--glass-blur, 1))) var(--lens,) saturate(1.7) brightness(1.06);
     box-shadow:
       inset 0 1px 8px rgb(255 255 255 / 0.13),
       inset 0 -8px 18px rgb(255 255 255 / 0.05),
@@ -66,6 +71,7 @@
 
   /* La lupa que se arrastra. En reposo casi no pesa; al cogerla, flota y deforma lo que pisa. */
   .lens {
+    --veil: 0;
     --blur: 0px;
     --tint: rgb(255 255 255 / 0.1);
     position: absolute;

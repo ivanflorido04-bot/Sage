@@ -3,6 +3,7 @@
 @import './transitions.css';
 @import './intro.css';
 @import './glass.css';
+@import './look.css';
 
 /* Los colores de la app. Cada uno crea sus clases: bg-leaf, text-ink, border-line... */
 @theme {

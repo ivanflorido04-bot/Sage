@@ -3,44 +3,62 @@ import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
 import CalorieCard from '@/components/CalorieCard.vue'
-import ChecklistSheet from '@/components/ChecklistSheet.vue'
 import DailyChecklist from '@/components/DailyChecklist.vue'
 import MascotButton from '@/components/MascotButton.vue'
-import MascotSheet from '@/components/MascotSheet.vue'
 import MealList from '@/components/MealList.vue'
 import MealSheet from '@/components/MealSheet.vue'
-import ProfileSheet from '@/components/ProfileSheet.vue'
+import SettingsSheet from '@/components/settings/SettingsSheet.vue'
 import WeekStrip from '@/components/WeekStrip.vue'
+import WeightCard from '@/components/WeightCard.vue'
+import WeightSheet from '@/components/WeightSheet.vue'
 import { longDate, today } from '@/lib/dates'
 import { mealTypeForNow, type Meal } from '@/lib/meals'
+import type { SettingsPage } from '@/lib/settings'
 import { useAuthStore } from '@/stores/auth'
 import { useDiaryStore } from '@/stores/diary'
 import { useFoodsStore } from '@/stores/foods'
+import { useWeightStore } from '@/stores/weight'
 
 const auth = useAuthStore()
 const diary = useDiaryStore()
 const foods = useFoodsStore()
+const weight = useWeightStore()
 const router = useRouter()
 
 const mealOpen = ref(false)
-const profileOpen = ref(false)
-const checklistOpen = ref(false)
-const mascotOpen = ref(false)
+const weightOpen = ref(false)
+const settingsOpen = ref(false)
+const settingsPage = ref<SettingsPage>('list')
 const editing = ref<Meal | null>(null)
 const newType = ref('')
+const base = ref<Meal[]>([]) // lo apuntado que quieres guardar como plato
 
 // El contenido se desliza hacia el lado del día que eliges.
 const slide = ref('next')
 
 function addMeal(type = mealTypeForNow()) {
   editing.value = null
+  base.value = []
   newType.value = type
   mealOpen.value = true
 }
 
 function editMeal(meal: Meal) {
   editing.value = meal
+  base.value = []
   mealOpen.value = true
+}
+
+function saveAsDish(type: string, meals: Meal[]) {
+  editing.value = null
+  newType.value = type
+  base.value = meals
+  mealOpen.value = true
+}
+
+function openSettings(page: SettingsPage) {
+  settingsPage.value = page
+  settingsOpen.value = true
 }
 
 watch(
@@ -70,6 +88,7 @@ watch(
 onMounted(() => {
   diary.start()
   foods.load()
+  weight.load()
 })
 </script>
 
@@ -79,9 +98,9 @@ onMounted(() => {
       <header class="flex items-center justify-between">
         <AppLogo class="auth-logo text-lime" />
         <button
-          type="button" aria-label="Tu perfil"
+          type="button" aria-label="Ajustes"
           class="grid size-10 place-items-center glass-button rounded-full font-semibold uppercase"
-          @click="profileOpen = true"
+          @click="openSettings('list')"
         >
           {{ diary.name.charAt(0) || '?' }}
         </button>
@@ -103,7 +122,7 @@ onMounted(() => {
                 </button>
               </p>
             </div>
-            <MascotButton @open="mascotOpen = true" />
+            <MascotButton @open="openSettings('mascot')" />
           </div>
           <WeekStrip />
         </div>
@@ -114,11 +133,12 @@ onMounted(() => {
         </p>
 
         <div class="grid gap-5 md:grid-cols-[20rem_1fr] md:items-start md:gap-7 lg:grid-cols-[22.5rem_1fr]">
-          <CalorieCard class="rise" style="--i: 1" @add="addMeal()" @edit-goal="profileOpen = true" />
+          <CalorieCard class="rise" style="--i: 1" @add="addMeal()" @edit-goal="openSettings('calories')" />
           <div class="rise min-w-0 overflow-x-clip" style="--i: 2">
-            <DailyChecklist class="mb-5 md:mb-7" @add="addMeal" @edit="editMeal" @customize="checklistOpen = true" />
+            <DailyChecklist class="mb-4" @add="addMeal" @edit="editMeal" @customize="openSettings('checklist')" />
+            <WeightCard class="mb-5 md:mb-7" @open="weightOpen = true" />
             <Transition :name="slide" mode="out-in">
-              <MealList :key="diary.selectedDay" @add="addMeal" @edit="editMeal" />
+              <MealList :key="diary.selectedDay" @add="addMeal" @edit="editMeal" @dish="saveAsDish" />
             </Transition>
           </div>
         </div>
@@ -139,10 +159,9 @@ onMounted(() => {
       </button>
     </div>
 
-    <MealSheet v-model="mealOpen" :meal="editing" :type="newType" />
-    <ProfileSheet v-model="profileOpen" />
-    <ChecklistSheet v-model="checklistOpen" />
-    <MascotSheet v-model="mascotOpen" />
+    <MealSheet v-model="mealOpen" :meal="editing" :type="newType" :base="base" />
+    <WeightSheet v-model="weightOpen" />
+    <SettingsSheet v-model="settingsOpen" :start="settingsPage" />
   </div>
 </template>
 

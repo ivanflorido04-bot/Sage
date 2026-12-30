@@ -1,6 +1,5 @@
 import { onBeforeUnmount, ref } from 'vue'
-
-export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+import { reducedMotion } from './look'
 
 // Un valor que se mueve como si tirara de él un muelle. A diferencia de una
 // animación normal, se puede interrumpir en cualquier momento: conserva la

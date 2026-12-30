@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import SmoothSlider from './SmoothSlider.vue'
 import { movementLevels } from '@/lib/quiz'
-import { reducedMotion } from '@/lib/useSpring'
+import { reducedMotion } from '@/lib/look'
 import { useQuizStore } from '@/stores/quiz'
 
 const quiz = useQuizStore()

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref } from 'vue'
+import { reducedMotion } from './look'
 
 const SYMBOLS = '#$%&*+=?@/<>{}ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const MIXING = 3 // cuántas letras se ven "desencriptándose" a la vez
@@ -24,8 +25,7 @@ export function useDecrypt() {
     const to = reveal ? 1 : 0
     stop()
     const letters = [...text]
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!letters.length || reduced) return onEnd()
+    if (!letters.length || reducedMotion()) return onEnd()
 
     const duration = Math.min(800, 300 + letters.length * 35) * Math.abs(to - from)
     let start: number | undefined

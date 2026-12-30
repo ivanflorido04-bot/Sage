@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { formatDecimal } from '@/lib/nutrition'
 import { useDrag } from '@/lib/useDrag'
 import { useSpring } from '@/lib/useSpring'
 
-const props = defineProps<{ label: string; unit: string; min: number; max: number }>()
+// `per` es cuántas marcas hay por unidad: con 10, la regla va de décima en décima.
+const props = withDefaults(defineProps<{ label: string; unit: string; min: number; max: number; per?: number }>(), { per: 1 })
 const model = defineModel<number>({ required: true })
 
 const GAP = 12 // píxeles entre dos marcas
-const position = useSpring(model.value, { stiffness: 170, damping: 26 })
+const position = useSpring(model.value * props.per, // en marcas
+  { stiffness: 170, damping: 26 })
 const held = ref(false)
 let origin = 0
 
@@ -15,11 +18,11 @@ let origin = 0
 // justo después de cambiarlo: Vue no lo actualiza hasta que responde el componente padre.
 function choose(value: number, push?: number) {
   const chosen = clamp(value)
-  model.value = chosen
+  model.value = chosen / props.per
   position.to(chosen, push)
 }
 
-const clamp = (value: number) => Math.max(props.min, Math.min(props.max, value))
+const clamp = (value: number) => Math.max(props.min * props.per, Math.min(props.max * props.per, value))
 
 // Pasado el límite cuesta cada vez más, como el final de una lista en el iPhone.
 function rubber(value: number) {
@@ -35,13 +38,13 @@ const drag = useDrag({
   },
   move(distance) {
     position.set(rubber(origin - distance / GAP))
-    model.value = clamp(Math.round(position.value.value))
+    model.value = clamp(Math.round(position.value.value)) / props.per
   },
   end(_distance, velocity) {
     held.value = false
     // Calculamos dónde acabaría con el impulso, y el muelle la lleva a la marca más cercana.
     const speed = -velocity / GAP
-    choose(Math.round(position.value.value + speed * 0.22), speed)
+    choose(Math.round(position.value.value + speed * (props.per > 1 ? 0.6 : 0.22)), speed)
   },
 })
 
@@ -50,11 +53,11 @@ function onKeydown(event: KeyboardEvent) {
   const step = steps[event.key]
   if (!step) return
   event.preventDefault()
-  choose(model.value + step)
+  choose(Math.round(model.value * props.per) + step)
 }
 
 // El número sigue a la regla, también mientras frena.
-const shown = computed(() => clamp(Math.round(position.value.value)))
+const shown = computed(() => formatDecimal(clamp(Math.round(position.value.value)) / props.per))
 // Las marcas se repiten cada 5, así que solo hace falta moverlas dentro de ese tramo.
 const offset = computed(() => `calc(50% - ${(((position.value.value % 5) + 5) % 5) * GAP}px)`)
 </script>
@@ -67,7 +70,7 @@ const offset = computed(() => `calc(50% - ${(((position.value.value % 5) + 5) % 
     </p>
     <div
       class="ruler" role="slider" tabindex="0" :aria-label="label" :aria-valuemin="min" :aria-valuemax="max" :aria-valuenow="model"
-      :aria-valuetext="`${model} ${unit}`" v-bind="drag" @keydown="onKeydown"
+      :aria-valuetext="`${formatDecimal(model)} ${unit}`" v-bind="drag" @keydown="onKeydown"
     >
       <div class="marks" :style="{ left: offset }" />
     </div>

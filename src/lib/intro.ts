@@ -1,3 +1,5 @@
+import { reducedMotion } from './look'
+
 let played = false
 
 // Devuelve true solo la primera vez: la entrada se ve al abrir la app,
@@ -5,5 +7,5 @@ let played = false
 export function shouldPlayIntro(): boolean {
   if (played) return false
   played = true
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return !reducedMotion()
 }

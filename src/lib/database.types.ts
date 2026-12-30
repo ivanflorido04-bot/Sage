@@ -1,6 +1,7 @@
 // Forma de las tablas de Supabase, para que el editor avise si te equivocas en un campo.
 // Si cambian las tablas (supabase/migrations), hay que actualizar este archivo.
 import type { Mascot } from './mascot'
+import type { Recipe } from './nutrition'
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: '17.2' }
@@ -18,16 +19,17 @@ export type Database = {
           protein: number
           carbs: number
           fat: number
+          recipe: Recipe | null
           created_at: string
         }
         ComputedFields: never
         Insert: {
           name: string; kind: string; unit: string; serving_grams: number
-          calories: number; protein: number; carbs: number; fat: number
+          calories: number; protein: number; carbs: number; fat: number; recipe?: Recipe | null
         }
         Update: {
           name?: string; kind?: string; unit?: string; serving_grams?: number
-          calories?: number; protein?: number; carbs?: number; fat?: number
+          calories?: number; protein?: number; carbs?: number; fat?: number; recipe?: Recipe | null
         }
         Relationships: []
       }
@@ -64,21 +66,31 @@ export type Database = {
           name: string
           daily_calorie_goal: number | null
           daily_protein_goal: number | null
+          daily_fat_goal: number | null
           quiz_answers: unknown // un objeto con las respuestas; lo comprueba restoreAnswers
           quiz_seen_at: string | null
           checklist: string[] | null
           favorites: { name: string; grams: number }[]
           mascot: Mascot | null
+          weight_goal: number | null
           created_at: string
         }
         ComputedFields: never
         Insert: never // el perfil se crea solo al registrarse
         Update: {
-          name?: string; daily_calorie_goal?: number | null; daily_protein_goal?: number | null
+          name?: string; daily_calorie_goal?: number | null; daily_protein_goal?: number | null; daily_fat_goal?: number | null
           quiz_answers?: unknown; quiz_seen_at?: string | null; checklist?: string[] | null
           favorites?: { name: string; grams: number }[]
           mascot?: Mascot | null
+          weight_goal?: number | null
         }
+        Relationships: []
+      }
+      weights: {
+        Row: { user_id: string; measured_on: string; kg: number; created_at: string }
+        ComputedFields: never
+        Insert: { measured_on: string; kg: number }
+        Update: { measured_on?: string; kg?: number }
         Relationships: []
       }
     }

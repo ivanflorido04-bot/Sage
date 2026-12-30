@@ -1,5 +1,6 @@
 import { nextTick } from 'vue'
 import type { Router } from 'vue-router'
+import { reducedMotion } from '@/lib/look'
 
 // Qué animación toca según de dónde vienes y a dónde vas.
 // Cada una está dibujada en src/assets/transitions.css.
@@ -24,9 +25,8 @@ let current: ViewTransition | undefined
 export function animateRoutes(router: Router) {
   router.beforeResolve((to, from) => {
     const animation = animations[`${String(from.name)}>${String(to.name)}`]
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // Sin animación, o si el navegador no la admite, la página cambia al instante.
-    if (!animation || reduced || !document.startViewTransition) return
+    if (!animation || reducedMotion() || !document.startViewTransition) return
 
     const root = document.documentElement
     root.dataset.animation = animation

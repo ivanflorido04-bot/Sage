@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import MascotArt from './MascotArt.vue'
 import { defaultChecklist, tasksFor } from '@/lib/checklist'
 import { today } from '@/lib/dates'
+import { look, reducedMotion } from '@/lib/look'
 import { defaultMascot, moodFor, moodLabels } from '@/lib/mascot'
 import { useDiaryStore } from '@/stores/diary'
 import { useFoodsStore } from '@/stores/foods'
@@ -30,7 +31,7 @@ watch(
   ([day, count], [oldDay, oldCount, wasLoading]) => {
     now.value = new Date()
     if (day !== oldDay || count <= oldCount || wasLoading) return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (reducedMotion() || !look.mascot) return
     art.value?.animate(
       [
         { transform: 'none' },

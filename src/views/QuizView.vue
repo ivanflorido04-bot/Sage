@@ -15,7 +15,7 @@ import { estimateCalories } from '@/lib/calories'
 import { preloadFoods } from '@/lib/foods'
 import { isAnswered, questions, summary } from '@/lib/quiz'
 import { macroGoals } from '@/lib/nutrition'
-import { reducedMotion } from '@/lib/useSpring'
+import { reducedMotion } from '@/lib/look'
 import { useDiaryStore } from '@/stores/diary'
 import { useQuizStore } from '@/stores/quiz'
 

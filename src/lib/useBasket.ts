@@ -1,6 +1,6 @@
 import { onBeforeUnmount, shallowRef, triggerRef } from 'vue'
 import type { Food } from './foods'
-import { reducedMotion } from './useSpring'
+import { reducedMotion } from './look'
 
 export interface Piece {
   id: number
