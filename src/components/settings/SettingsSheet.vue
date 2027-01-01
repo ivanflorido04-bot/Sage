@@ -13,6 +13,7 @@ import LookSettings from './LookSettings.vue'
 import MascotForm from './MascotForm.vue'
 import PasswordSettings from './PasswordSettings.vue'
 import PrivacySettings from './PrivacySettings.vue'
+import ReminderSettings from './ReminderSettings.vue'
 import SettingsList from './SettingsList.vue'
 import WeightGoalForm from './WeightGoalForm.vue'
 import { portionsOf, type FoodItem, type Portion } from '@/lib/nutrition'
@@ -121,6 +122,7 @@ const title = computed(() => {
           <CalorieSettings v-else-if="page === 'calories'" @done="back" />
           <WeightGoalForm v-else-if="page === 'weight'" @done="back" />
           <ChecklistForm v-else-if="page === 'checklist'" @done="back" />
+          <ReminderSettings v-else-if="page === 'reminders'" />
           <FoodSettings v-else-if="page === 'foods'" @food="openFood" @dish="openDish" />
           <FoodForm v-else-if="page === 'food'" :food="food" :name="newName" @saved="foodSaved" @removed="back" />
           <DishForm

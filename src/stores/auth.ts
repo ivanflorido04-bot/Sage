@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { User } from '@supabase/supabase-js'
+import { unsubscribe } from '@/lib/push'
 import { supabase } from '@/lib/supabase'
 
 // El "store" guarda quién ha iniciado sesión y lo comparte con toda la app.
@@ -54,6 +55,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function signOut() {
+    // Este dispositivo deja de recibir tus avisos. Si falla, no impide salir.
+    await unsubscribe().catch(() => {})
     // 'local' cierra la sesión solo en este dispositivo.
     const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) throw error

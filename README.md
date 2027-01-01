@@ -9,6 +9,7 @@ Diario de comidas y calorías que se instala en el móvil como una app. Hecho co
 - **Calorías y macros** de cada día, con el objetivo que propone el cuestionario o el que elijas.
 - **Peso**: gráfico con la tendencia y una meta opcional.
 - **Checklist** de comidas y suplementos, favoritos y una mascota que se personaliza.
+- **Avisos** para apuntar las comidas, solo si a la hora que elijas aún no has apuntado nada.
 - **Ajustes**: cuenta, plan, aspecto, privacidad y descarga de los datos en CSV o JSON.
 
 ## Arrancar
@@ -32,13 +33,16 @@ Las claves de Supabase están en `.env.local`, que no se sube a Git. Si clonas e
 | `src/lib` | Cálculos y utilidades: calorías, macros, peso, fechas, el cristal y las animaciones |
 | `src/assets` | Los estilos comunes y las imágenes |
 | `supabase/migrations` | Los cambios de la base de datos, en orden |
-| `supabase/functions` | La función que reconoce las fotos |
+| `supabase/functions` | Lo que se ejecuta en el servidor: reconocer las fotos y enviar los avisos |
+| `public/push.js` | Recibe los avisos en el móvil, aunque la app esté cerrada |
 
-## Base de datos y fotos
+## Base de datos, fotos y avisos
 
 Cada cuenta solo puede leer y cambiar sus propios datos. Si cambias las tablas, añade una migración y actualiza `src/lib/database.types.ts`.
 
-Las fotos las reconoce la función `recognize-meal`, que necesita al menos una de estas claves en los secretos de Supabase: `GROQ_API_KEY` (la principal) o `NVIDIA_API_KEY` (la de reserva). Nunca van en el código. El `git push` no publica la función ni las migraciones: eso se hace en Supabase.
+Las fotos las reconoce la función `recognize-meal`, que necesita al menos una de estas claves en los secretos de Supabase: `GROQ_API_KEY` (la principal) o `NVIDIA_API_KEY` (la de reserva). Nunca van en el código. El `git push` no publica las funciones ni las migraciones: eso se hace en Supabase.
+
+Los avisos los envía la función `send-reminders`. Una tarea de la base de datos (`meal-reminders`) mira cada 5 minutos si toca alguno, y solo entonces la llama. Sus claves las crea ella misma la primera vez. En local no hay avisos: se prueban en la app publicada.
 
 ## Publicar
 

@@ -13,6 +13,7 @@ navigator.permissions?.query({ name: 'microphone' as PermissionName }).then(
 const topics = [
   { title: 'Fotos', text: 'Antes de salir de tu móvil, la foto se hace más pequeña y pierde sus datos ocultos, como el lugar. Después se envía a Groq o, si no responde, a NVIDIA, que puede usarla para mejorar sus modelos. La app no guarda la foto, solo lo que apuntas.' },
   { title: 'Voz', text: 'El dictado es el de tu navegador, que puede enviar el audio a su fabricante para pasarlo a texto. La app no guarda el audio.' },
+  { title: 'Avisos', text: 'Si los enciendes, se guardan en tu cuenta la dirección de avisos de este dispositivo y tu zona horaria. El aviso pasa por el servicio de tu navegador, cifrado. Al apagarlos o cerrar la sesión, se borra.' },
   { title: 'Tu diario', text: 'Tus comidas, tu peso y tus respuestas se guardan en tu cuenta. Las demás cuentas no pueden verlas.' },
 ]
 </script>

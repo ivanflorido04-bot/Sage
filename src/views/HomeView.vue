@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
 import CalorieCard from '@/components/CalorieCard.vue'
 import DailyChecklist from '@/components/DailyChecklist.vue'
@@ -12,17 +12,20 @@ import WeekStrip from '@/components/WeekStrip.vue'
 import WeightCard from '@/components/WeightCard.vue'
 import WeightSheet from '@/components/WeightSheet.vue'
 import { longDate, today } from '@/lib/dates'
-import { mealTypeForNow, type Meal } from '@/lib/meals'
+import { mealTypeForNow, mealTypes, type Meal } from '@/lib/meals'
 import type { SettingsPage } from '@/lib/settings'
 import { useAuthStore } from '@/stores/auth'
 import { useDiaryStore } from '@/stores/diary'
 import { useFoodsStore } from '@/stores/foods'
+import { useRemindersStore } from '@/stores/reminders'
 import { useWeightStore } from '@/stores/weight'
 
 const auth = useAuthStore()
 const diary = useDiaryStore()
 const foods = useFoodsStore()
 const weight = useWeightStore()
+const reminders = useRemindersStore()
+const route = useRoute()
 const router = useRouter()
 
 const mealOpen = ref(false)
@@ -89,14 +92,28 @@ onMounted(() => {
   diary.start()
   foods.load()
   weight.load()
+  reminders.load()
+  openFromReminder()
 })
+
+// Al tocar un aviso se abre /?apuntar=lunch: vamos directos a añadir esa comida.
+function openFromReminder() {
+  const type = mealTypes.find(({ id }) => id === route.query.apuntar)?.id
+  if (!type) return
+  router.replace({ name: 'home' }) // si recargas, no se vuelve a abrir
+  if (mealOpen.value) return // no te quitamos lo que estabas apuntando
+  settingsOpen.value = weightOpen.value = false
+  if (diary.selectedDay !== today()) diary.selectDay(today())
+  addMeal(type)
+}
+watch(() => route.query.apuntar, openFromReminder)
 </script>
 
 <template>
   <div class="dashboard on-dark min-h-dvh bg-night text-white scheme-dark">
     <div class="mx-auto max-w-260 px-5 pt-4 pb-28 md:px-8 md:pt-7 md:pb-12">
       <header class="flex items-center justify-between">
-        <AppLogo class="auth-logo text-lime" />
+        <AppLogo class="auth-logo" />
         <button
           type="button" aria-label="Ajustes"
           class="grid size-10 place-items-center glass-button rounded-full font-semibold uppercase"

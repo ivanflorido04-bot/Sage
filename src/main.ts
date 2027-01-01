@@ -19,3 +19,10 @@ app.use(router)
 app.directive('glass', vGlass)
 
 app.mount('#app')
+
+// Al tocar un aviso con la app ya abierta, el service worker nos dice a dónde ir (public/push.js).
+navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+  if (typeof data?.open !== 'string') return
+  const { origin, pathname, search } = new URL(data.open)
+  if (origin === location.origin) router.push(pathname + search)
+})

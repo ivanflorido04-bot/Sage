@@ -11,11 +11,13 @@ import type { SettingsPage } from '@/lib/settings'
 import { canHaveGoal } from '@/lib/weight'
 import { useDiaryStore } from '@/stores/diary'
 import { useFoodsStore } from '@/stores/foods'
+import { useRemindersStore } from '@/stores/reminders'
 
 defineEmits<{ go: [page: SettingsPage] }>()
 
 const diary = useDiaryStore()
 const foods = useFoodsStore()
+const reminders = useRemindersStore()
 const mascot = computed(() => animals.find(({ id }) => id === (diary.mascot ?? defaultMascot).animal)?.label)
 const waiting = computed(() => !diary.profileReady) // sin tus datos no dejamos cambiarlos
 </script>
@@ -44,6 +46,7 @@ const waiting = computed(() => !diary.profileReady) // sin tus datos no dejamos 
 
     <SettingsGroup title="Tu día">
       <SettingsRow icon="checklist" label="Checklist" :value="(diary.checklist ?? defaultChecklist).length" :disabled="waiting" @click="$emit('go', 'checklist')" />
+      <SettingsRow icon="reminders" label="Avisos" :value="reminders.on ? 'Encendidos' : 'Apagados'" @click="$emit('go', 'reminders')" />
       <SettingsRow icon="foods" label="Mis platos y alimentos" :value="foods.mine.length" @click="$emit('go', 'foods')" />
     </SettingsGroup>
 

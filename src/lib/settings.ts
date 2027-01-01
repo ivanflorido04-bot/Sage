@@ -6,6 +6,7 @@ export const settingsTitles = {
   calories: 'Calorías',
   weight: 'Tu meta',
   checklist: 'Tu checklist',
+  reminders: 'Avisos',
   foods: 'Lo tuyo',
   food: 'Alimento',
   dish: 'Plato',

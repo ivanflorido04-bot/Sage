@@ -14,13 +14,13 @@
     animation: intro-rise 700ms var(--ease) backwards;
   }
 
-  /* Sirve para cualquier logo: anima el dibujo y el nombre, sean los que sean. */
-  .logo-mark {
-    animation: intro-mark 800ms 150ms var(--ease) backwards;
+  /* La hoja crece desde abajo. Después, la pieza pequeña sale de detrás. */
+  .logo-leaf {
+    transform-origin: 30% 100%;
+    animation: intro-leaf 900ms 150ms var(--ease) backwards;
   }
-  /* El trazo empieza midiendo 0 y crece hasta su largo normal. */
-  .logo-fill {
-    animation: intro-fill 1100ms 350ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  .logo-tab {
+    animation: intro-tab 700ms 650ms var(--ease) backwards;
   }
   .logo-name {
     animation: intro-name 600ms 350ms var(--ease) backwards;
@@ -47,12 +47,14 @@
 @keyframes intro-rise {
   from { opacity: 0; transform: translateY(12px); }
 }
-@keyframes intro-mark {
-  from { opacity: 0; transform: scale(0.8); }
+@keyframes intro-leaf {
+  from { opacity: 0; clip-path: inset(100% 0 0); transform: scale(0.85); }
+  40% { opacity: 1; }
+  to { clip-path: inset(0); }
 }
-@keyframes intro-fill {
-  from { stroke-dasharray: 0 100; opacity: 0; }
-  10% { opacity: 1; }
+@keyframes intro-tab {
+  from { opacity: 0; transform: translateX(28%); }
+  30% { opacity: 1; }
 }
 @keyframes intro-name {
   from { opacity: 0; transform: translateX(-8px); }

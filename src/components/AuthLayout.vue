@@ -36,7 +36,7 @@ const intro = shouldPlayIntro()
       <div class="art auth-art flex min-h-0 flex-1 items-center justify-center md:hidden">
         <DotAvocado :animated="intro" class="h-full max-h-60 w-auto" />
       </div>
-      <AppLogo class="auth-logo self-start text-lime md:self-center" />
+      <AppLogo class="auth-logo self-start md:self-center" />
       <div class="auth-content mt-4">
         <h1 class="text-3xl font-bold tracking-tight text-balance">{{ title }}</h1>
         <p v-if="subtitle" class="mt-1.5 text-mist">{{ subtitle }}</p>

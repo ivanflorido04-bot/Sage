@@ -16,7 +16,7 @@ export default defineConfig({
     // Hace que la app se pueda instalar y abrir sin conexión.
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'logo.svg', 'apple-touch-icon-180x180.png'],
+      includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: brand.name,
         short_name: brand.name,
@@ -31,7 +31,11 @@ export default defineConfig({
           { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
+        globIgnores: ['push.js', 'avisos/*'], // solo hacen falta para los avisos, y esos llegan con conexión
+        importScripts: ['push.js'],
+      },
     }),
   ],
   // Supabase usa http://localhost:3000 por defecto en los enlaces de sus correos.

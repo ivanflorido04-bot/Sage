@@ -93,6 +93,20 @@ export type Database = {
         Update: { measured_on?: string; kg?: number }
         Relationships: []
       }
+      push_devices: {
+        Row: { endpoint: string; user_id: string; p256dh: string; auth_key: string; time_zone: string; seen_at: string; created_at: string }
+        ComputedFields: never
+        Insert: { endpoint: string; p256dh: string; auth_key: string; time_zone: string; seen_at?: string }
+        Update: { time_zone?: string; seen_at?: string }
+        Relationships: []
+      }
+      reminders: {
+        Row: { user_id: string; meal_type: 'breakfast' | 'lunch' | 'dinner'; remind_at: string; active: boolean; sent_on: string | null }
+        ComputedFields: never
+        Insert: { meal_type: 'breakfast' | 'lunch' | 'dinner'; remind_at: string; active?: boolean }
+        Update: { remind_at?: string; active?: boolean }
+        Relationships: []
+      }
     }
     Views: { [_ in never]: never }
     Functions: { [_ in never]: never }
